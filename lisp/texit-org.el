@@ -78,7 +78,7 @@ The arguments are as for `org-latex-export-to-pdf'."
 (defun texit-org-preamble (&optional info)
   "LaTeX preamble for fragments of the current Org buffer, or that of INFO."
   (let ((info (or info (texit-org--environment))))
-    (org-latex-make-preamble (plist-put (copy-sequence info) :latex-hyperref-template nil))))
+    (org-latex-make-preamble info nil t)))
 
 (defvar texit-org--in-buffer-keywords
   "^[ \t]*#\\+\\(?:LATEX_[A-Z_]+\\|SETUPFILE\\|INCLUDE\\|OPTIONS\\|TITLE\\|SUBTITLE\\|AUTHOR\\|DATE\\|EMAIL\\|LANGUAGE\\|MACRO\\|BIBLIOGRAPHY\\|CITE_EXPORT\\|EXPORT_[A-Z_]+\\|EXCLUDE_TAGS\\|SELECT_TAGS\\|BIND\\|TODO\\|TAGS\\|LINK\\|CONSTANTS\\|PROPERTY\\|DESCRIPTION\\|KEYWORDS\\):.*")

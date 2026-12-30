@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.." || exit 1
 E=${EMACS:-emacs}; pat=${1:-}; D=${TMPDIR:-/tmp}/texit-tests-$UID; mkdir -p "$D"
 export XDG_CACHE_HOME="$D/cache"; jobs=${JOBS:-$(( ($(nproc) + 1) / 2 ))}; fail=0; out=$(mktemp -d)
 if [ -z "$pat" ]; then
-  n=0; for f in test/texit*-tests.el; do case $f in *render*) continue;; esac
+  n=0; for f in test/*-tests.el; do case $f in *render*) continue;; esac
     n=$((n+1)); timeout 300 "$E" -Q --batch -L lisp -L test -l "$f" --eval '(ert-run-tests-batch-and-exit t)' </dev/null >"$out/unit$n" 2>&1 & pids="$pids $!"; done
 fi
 if command -v latex >/dev/null; then

@@ -1,0 +1,31 @@
+;;; texit-org-tests.el --- Tests of Org support -*- lexical-binding: t; -*-
+
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;;; Code:
+
+(require 'ert)
+(require 'org)
+(require 'texit-org)
+
+(defvar texit-org-tests-directory (file-name-directory (or load-file-name buffer-file-name)))
+(defun texit-org-tests-demo (name) (expand-file-name (concat "../demo/" name) texit-org-tests-directory))
+
+(ert-deftest texit-org-export-files ()
+  (let ((dir (make-temp-file "texit" t)) (org-export-use-babel nil))
+    (unwind-protect
+        (progn
+          (copy-file (texit-org-tests-demo "paper.org") dir t)
+          (with-current-buffer (find-file-noselect (expand-file-name "paper.org" dir))
+            (let ((pdf (texit-org-export-to-pdf)) (html (expand-file-name (texit-org-export-to-html))))
+              (should (equal pdf (expand-file-name "paper.pdf" dir)))
+              (should (string-prefix-p "%PDF" (texit--bytes pdf)))
+              (with-temp-buffer
+                (insert-file-contents html)
+                (dolist (s '("<math xmlns" "<div>(1)</div>" "<mtext>(3)</mtext>" "href=\"#eq%3Amotion\">(1)</a>" "id=\"eq%3Amotion\"" "<svg xmlns")) (goto-char (point-min)) (should (search-forward s nil t)))
+                (goto-char (point-min)) (should-not (re-search-forward "MathJax" nil t))))
+            (kill-buffer)))
+      (delete-directory dir t))))
+
+(provide 'texit-org-tests)
+;;; texit-org-tests.el ends here
