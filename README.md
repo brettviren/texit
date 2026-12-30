@@ -98,4 +98,7 @@ is shown typeset; their last results are shown.
 
 ## Licence
 
-GPL-3.0-or-later. The fonts have their own terms, see `fonts/README`.
+texit is free software under the GNU General Public License, version 3 or any
+later version. The fonts and the hyphenation patterns are by others and have
+their own terms. `REUSE.toml` lists the licence of every file, and `reuse lint`
+checks it.

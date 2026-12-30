@@ -1,0 +1,14 @@
+Terms of Ralph Smith's Formal Script (rsfs), quoted from the package on CTAN,
+https://ctan.org/pkg/rsfs
+
+README, by Ralph Smith, October 1991, on the fonts:
+
+You are welcome to use and distribute these files; if you modify them,
+please change the name but give credit to the original author!
+
+type1/README, by Taco Hoekwater, on the Type 1 outlines (.pfb):
+
+Files are herewith donated to the public domain, and
+provided as is. Note that I feel that the copyright
+from the metafont sources still applies, my only statement
+here is that I do not impose extra restrictions.

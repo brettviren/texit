@@ -4,14 +4,19 @@ Fonts that come with texit
 The .tfm files are TeX font metrics; the .pfb files are the outlines.  Both are
 unmodified copies of the files that TeX distributions carry.
 
-Computer Modern, the AMS fonts (cm*, eu*, ms*) and the LaTeX line, circle and
-symbol fonts (line*, lcircle*, lasy*)
-    Copyright 1997, 2009 American Mathematical Society.
-    SIL Open Font License 1.1, see OFL.txt.  LaTeX's own fonts are from the
-    same collection.
+The terms of each file are listed in ../REUSE.toml; the texts are in ../LICENSES.
+
+Outlines of Computer Modern, the AMS fonts (cm*, eu*, ms*) and LaTeX's line,
+circle and symbol fonts (line*, lcircle*, lasy*); metrics of the AMS fonts
+    Copyright 1997, 2009, 2011 American Mathematical Society.
+    SIL Open Font License 1.1 with reserved font names, see OFL.txt.
+
+Metrics of Computer Modern
+    By Donald E. Knuth.  May be copied freely; a changed file needs a new name.
+
+Metrics of LaTeX's line, circle and symbol fonts
+    By the LaTeX Team.  LaTeX Project Public License 1.2 or later.
 
 rsfs5, rsfs7, rsfs10 (Ralph Smith's Formal Script)
-    Made by Ralph Smith; outlines by Taco Hoekwater.  These are not part of the
-    OFL collection above and the files do not state their terms.  See
-    https://ctan.org/pkg/rsfs before you redistribute them.  Without them,
-    \mathscr uses the same fonts from an installed TeX.
+    Made by Ralph Smith; outlines by Taco Hoekwater.  May be used and
+    distributed; a changed file needs a new name and must credit the author.

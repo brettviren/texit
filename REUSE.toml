@@ -1,0 +1,82 @@
+# Who holds the rights to which file, for https://reuse.software.
+# Check with: reuse lint
+# Files that carry a notice of their own are described by that notice.
+version = 1
+SPDX-PackageName = "texit"
+
+# ---- texit itself
+
+[[annotations]]
+path = [
+  ".gitignore", ".kata.toml", "Makefile", "README.md", "REUSE.toml",
+  "initial-concept.md",
+  "bin/**", "demo/**", "lisp/**", "test/**", "tex/texit-*.tex",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Brett Viren"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Text in these files looks like a notice to the reuse tool but is not theirs.
+[[annotations]]
+path = ["fonts/README", "lisp/texit-latex.el", "lisp/texit-mathml.el"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Brett Viren"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# ---- Files by others, all unmodified
+
+# Written by "kata init --with-agents".
+[[annotations]]
+path = "AGENTS.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Wes McKinney"
+SPDX-License-Identifier = "MIT"
+
+# Plain TeX's hyphenation patterns.  The terms are at the top of the file.
+[[annotations]]
+path = "tex/hyphen.tex"
+precedence = "override"
+SPDX-FileCopyrightText = "Donald E. Knuth"
+SPDX-License-Identifier = "Knuth-CTAN"
+
+# Metrics of Computer Modern (CTAN: cm).
+[[annotations]]
+path = "fonts/cm*.tfm"
+precedence = "override"
+SPDX-FileCopyrightText = "Donald E. Knuth"
+SPDX-License-Identifier = "Knuth-CTAN"
+
+# Outlines of Computer Modern, Euler, the AMS symbols and LaTeX's own fonts,
+# and the metrics that belong to the AMS fonts (CTAN: amsfonts).
+[[annotations]]
+path = [
+  "fonts/OFL.txt", "fonts/*.pfb", "fonts/eu*.tfm", "fonts/ms*.tfm",
+  "fonts/cmbsy5.tfm", "fonts/cmbsy6.tfm", "fonts/cmbsy7.tfm", "fonts/cmbsy8.tfm",
+  "fonts/cmbsy9.tfm", "fonts/cmcsc8.tfm", "fonts/cmcsc9.tfm", "fonts/cmex7.tfm",
+  "fonts/cmex8.tfm", "fonts/cmex9.tfm", "fonts/cmmib5.tfm", "fonts/cmmib6.tfm",
+  "fonts/cmmib7.tfm", "fonts/cmmib8.tfm", "fonts/cmmib9.tfm",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "1997, 2009, 2011 American Mathematical Society"
+SPDX-License-Identifier = "OFL-1.1-RFN"
+
+# Metrics of LaTeX's line, circle and symbol fonts (CTAN: latex-fonts).
+[[annotations]]
+path = ["fonts/lasy*.tfm", "fonts/lcircle*.tfm", "fonts/line*.tfm"]
+precedence = "override"
+SPDX-FileCopyrightText = "The LaTeX Team"
+SPDX-License-Identifier = "LPPL-1.2+"
+
+# Ralph Smith's Formal Script (CTAN: rsfs).  The terms are those of the two
+# README files in that package.
+[[annotations]]
+path = "fonts/rsfs*.tfm"
+precedence = "override"
+SPDX-FileCopyrightText = "1991 Ralph Smith"
+SPDX-License-Identifier = "LicenseRef-rsfs"
+
+[[annotations]]
+path = "fonts/rsfs*.pfb"
+precedence = "override"
+SPDX-FileCopyrightText = ["1991 Ralph Smith", "1998 Taco Hoekwater", "1995 Richard Kinch (conversion by Metafog)"]
+SPDX-License-Identifier = "LicenseRef-rsfs"
