@@ -376,6 +376,9 @@ With SPREAD, TARGET is added to the natural width."
             keep))
     (nconc (nreverse keep) list)))
 
+(defvar texit--vb-size 0 "Height plus depth of the part before the last `texit--vert-break'.")
+(defvar texit--vb-penalty 0 "Penalty at that break.")
+
 (defun texit--vert-break (list h maxd)
   "Break vertical LIST at the best place for height H.
 Return (BEFORE . AFTER)."
@@ -401,7 +404,8 @@ Return (BEFORE . AFTER)."
                           (t (texit--badness (- cur h) sh))))
                  (c (cond ((>= b 100000000) b) ((<= pi -10000) pi)
                           ((< b 10000) (+ b pi)) (t 100000))))
-            (when (<= c least) (setq best i least c))
+            (when (<= c least)
+              (setq best i least c texit--vb-size (+ cur dep) texit--vb-penalty (if l (if (and (vectorp n) (= (aref n 0) 12)) pi 0) -10000)))
             (when (or (>= b 100000000) (<= pi -10000)) (setq go nil)))))
       (when go
         (when (vectorp n)
@@ -1041,6 +1045,15 @@ TAG is added to each character node.  Return a list of nodes."
 (defvar texit--unicode-function #'ignore
   "Function from a non-ASCII character to the token list that sets it.")
 
+(defvar texit--kern-next nil "Non-nil if the next character is to be kerned with the last one.")
+
+(defun texit--kern-with-last (c)
+  "Append the kern between the last character and C, if there is one."
+  (let ((n (car texit--list)) (fn (texit--eq CURFONT)))
+    (when (and (integerp n) (= fn (logand (ash n -8) 4095)))
+      (let ((e (cdr (assq c (aref (aref (aref texit--fonts fn) 7) (logand n 255))))))
+        (when (vectorp e) (push e texit--list))))))
+
 (defun texit--hmode-run (c)
   "Set text beginning with character code C in horizontal mode.
 Return the first token that is not a plain character or space, with
@@ -1049,6 +1062,8 @@ Return the first token that is not a plain character or space, with
          (wd (aref font 2)) (hy (aref font 10)) (fbits (ash fn 8)) (eqtb texit--eqtb)
          (t1 (and (aref eqtb (texit$ USERSLOT)) (aref font 6) (not (eq -1 hy))))
          tok m e typed src)
+    (when texit--kern-next
+      (setq texit--kern-next nil) (when (< c 128) (texit--kern-with-last c)))
     (while c
       (cond
        ((or (>= c 128) (and t1 (memq c '(34 60 62 124))))
@@ -1250,11 +1265,12 @@ Return the first token that is not a plain character or space, with
     (texit--box-start (texit$ VMODE) 'insert nil
                       (lambda ()
                         (texit--end-graf)
-                        (texit--end-group)
-                        (let ((b (texit--vpack (texit--pop-nest))))
+                        (let ((smd (texit-p "splitmaxdepth")) b)
+                          (texit--end-group)
+                          (setq b (texit--vpack (texit--pop-nest)))
                           (setq texit--has-migrating t)
                           (texit--tail-append
-                           (vector (texit$ N-INS) n (+ (aref b 2) (aref b 3)) (aref b 5) (aref b 3))))))))
+                           (vector (texit$ N-INS) n (+ (aref b 2) (aref b 3)) (aref b 5) smd)))))))
 (texit-defp "vadjust" (_)
   (texit--scan-keyword "pre")
   (texit--need-lbrace)

@@ -67,7 +67,7 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
          (footskip (texit--eq SKIP (texit--footins))) (floatsep (texit--glue-reg "floatsep"))
          (textfloatsep (texit--glue-reg "textfloatsep")) (intextsep (texit--glue-reg "intextsep"))
          (goal height) (h 0) (d 0) (st 0) (sti nil) (sh 0) (page nil) (boxes nil) (prev nil)
-         (notes texit--pb-held) (notes-h 0) (top nil) (bot nil) (ntop 0) (nbot 0) (inspen 0)
+         (notes texit--pb-held) (top nil) (bot nil) (ntop 0) (nbot 0) (inspen 0)
          (least 100000001) (best nil) (done nil) (forced nil) (fp nil))
     (setq texit--pb-held nil)
     (cl-labels
@@ -145,6 +145,7 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
         (while (not done)
           (let ((n (car texit--pb-rest)))
             (cond
+             ((and best (> (- h goal) sh)) (setq done t)) ; the last line did not fit
              ((null texit--pb-rest) (setq best (list page nil notes nil) done t))
              ((integerp n) (pop texit--pb-rest))
              (t
@@ -160,22 +161,22 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                     (unless notes (begin-notes))
                     (let ((ih (aref n 2)))
                       (cond
-                       (texit--pb-held (setq texit--pb-held (append texit--pb-held (list n)) inspen (+ inspen 0)))
-                       ((<= (+ h d ih) (+ goal sh)) (setq goal (- goal ih) notes (append notes (list n)) notes-h (+ notes-h ih)))
+                       ;; Only one note may be split on a page: \floatingpenalty.
+                       (texit--pb-held (setq texit--pb-held (append texit--pb-held (list n)) inspen (+ inspen 20000)))
+                       ((<= ih (- (+ goal sh) h d)) (setq goal (- goal ih) notes (append notes (list n))))
                        (t
                         ;; Split the note between this page and the next.
-                        (let* ((room (max 0 (- goal h d))) (r (texit--vert-break (aref n 3) room (texit-p "maxdepth"))) (a (texit--vpack (car r)))
+                        (let* ((r (texit--vert-break (aref n 3) (- goal h d) (aref n 4))) (size texit--vb-size)
                                (rest (texit--prune-page-top (cdr r) (texit--spec (texit--dimreg "footnotesep")))))
-                          (if (and (car r) (<= (texit--box-height a) room))
-                              (progn (setq notes (append notes (list (vector 3 (aref n 1) (texit--box-height a) (car r) 0))) goal (- goal (texit--box-height a))))
-                            (setq rest (aref n 3)))
+                          (setq inspen (+ inspen texit--vb-penalty) goal (- goal size))
+                          (when (car r) (setq notes (append notes (list (vector 3 (aref n 1) size (car r) (aref n 4))))))
                           (when rest
-                            (let ((b (texit--vpack rest))) (setq texit--pb-held (list (vector 3 (aref n 1) (texit--box-height b) rest 0)))))
-                          (setq inspen (+ inspen 200))))))
+                            (let ((b (texit--vpack rest))) (setq texit--pb-held (list (vector 3 (aref n 1) (texit--box-height b) rest (aref n 4))))))))))
                     (setq skip t)))
                  ((= ty 8)
                   (pcase (aref n 1)
                     ('float (setq skip t) (place n))
+                    ('mpar (unless boxes (first-box [2 0 0 0])))
                     ('clearpage
                      (pop texit--pb-rest)
                      (setq skip 'done)
@@ -248,7 +249,9 @@ Return nodes for the vertical list."
         (while (and (cdr c) (< h room)) (setq h (+ h 65536) c (cut h)))
         (when (> h room) (setq h room c (cut h)))
         (setq cols (car c) rest (cdr c))
-        (when (and rest (equal rest nodes)) (setq rest nil))))
+        (when (and rest (equal rest nodes)) (setq rest nil))
+        ;; The search for a height went in steps: keep only what the columns need.
+        (setq h (cl-loop for c in cols maximize (aref (texit--vpack c) 2)))))
     (append
      (list (texit--hpack
             (cdr (cl-loop for c in cols append
@@ -325,7 +328,7 @@ Return nodes for the vertical list."
       (unless texit--pb-rest (setq texit--pb-rest (list (texit--whatsit 'clearpage))))
       (catch 'texit-relayout
         (let* ((texit--pb-span nil) (n (texit--columns)) (height (texit--dimcs "textheight")) (extra (texit--macro-number "texit@extraheight" 0)) (cw (texit--dimcs "columnwidth")) (sep (texit--dimcs "columnsep"))
-               (flush (eq (aref texit--eqtb (texit--cs-index "texit@flush")) (texit--iftrue))) cols (empty t) (all nil))
+               flush cols (empty t) (all nil))
           (setq height (+ height (round (* 65536 extra))))
           (when (<= height 0) (setq height (* 65536 600)))
           (dotimes (i n)
@@ -335,10 +338,12 @@ Return nodes for the vertical list."
                 (unless (cdr r) (setq empty nil))
                 (setq all (append all (car r)))
                 (push (cons h (car r)) cols))))
+          ;; Page commands at the top of the page have now been run.
+          (setq flush (eq (aref texit--eqtb (texit--cs-index "texit@flush")) (texit--iftrue)))
           (unless empty
             (let* ((colors (reverse texit--pb-colors))
                    (boxes (mapcar (lambda (c)
-                                    (let* ((l (append colors (cdr c))) (nat (texit--vpack l nil nil (texit-p "maxdepth"))))
+                                    (let* ((l (append colors (texit--place-marginpars (cdr c)))) (nat (texit--vpack l nil nil (texit-p "maxdepth"))))
                                       (setq l (append l (list (texit--glue-node (vector (- (aref nat 3)) 0 0 0 0))) (unless flush (list (texit--glue-node [0 7 1 0 0])))))
                                       (texit--vpack l (car c))))
                                   (nreverse cols)))
@@ -351,6 +356,35 @@ Return nodes for the vertical list."
               (dolist (x all) (when (and (vectorp x) (= (aref x 0) 8) (eq (aref x 1) 'page)) (push (aref x 2) queue)))
               (texit--set-marks all)
               (texit--finish-page body (nreverse queue)))))))))
+
+(defun texit--place-marginpars (nodes)
+  "Replace the `mpar' whatsits in the column NODES by boxes in the margin.
+As in LaTeX, a note is level with its line unless the one before is in the way."
+  (if (not (cl-find-if (lambda (n) (and (vectorp n) (= (aref n 0) 8) (eq (aref n 1) 'mpar))) nodes)) nodes
+    (let* ((h 0) (d 0) (seen nil) (bottom 0) (maxd (texit-p "maxdepth")) (w (texit--dimcs "marginparwidth")) (sep (texit--dimcs "marginparsep")) (push (texit--dimcs "marginparpush"))
+           (left (and (eq (aref texit--eqtb (texit--cs-index "if@twoside")) (texit--iftrue)) (cl-evenp (texit--counter "page")))) r)
+      (when (eq (aref texit--eqtb (texit--cs-index "if@reversemargin")) (texit--iftrue)) (setq left (not left)))
+      (dolist (n nodes)
+        (let ((ty (if (vectorp n) (aref n 0) -1)))
+          (if (and (= ty 8) (eq (aref n 1) 'mpar))
+              (let* ((b (aref n 2)) (x (max 0 (+ (- bottom (if seen h 0)) (aref b 2)))))
+                (setq bottom (+ h x (aref b 3) push))
+                (push (texit--kern-node (- d)) r)
+                (push (vector (texit$ N-HLIST) (texit--dimcs "columnwidth") 0 0 0
+                              (list (texit--kern-node (if left (- (+ sep w)) (+ (texit--dimcs "columnwidth") sep))) (texit--with (texit--with (texit--with b 4 x) 2 0) 3 0))
+                              0.0 0 0 nil)
+                      r)
+                (push (texit--kern-node d) r))
+            (cond ((<= 0 ty 2) (setq h (+ h d (aref n 2)) d (aref n 3) seen t))
+                  ((= ty 10) (setq h (+ h d (aref (aref n 1) 0)) d 0)) ((= ty 11) (setq h (+ h d (aref n 1)) d 0)))
+            (when (> d maxd) (setq h (+ h (- d maxd)) d maxd))
+            (push n r))))
+      (nreverse r))))
+
+(texit-defp "texit@mpar" (_)
+  ;; \texit@mpar REGISTER: the box is a marginal note for the line above.
+  (let* ((i (+ (texit$ BOX) (texit--scan-reg))) (b (aref texit--eqtb i)))
+    (when b (texit--rawset i nil) (texit--tail-append (texit--whatsit 'mpar b)))))
 
 (defun texit--column-gap (sep h)
   (let ((r (texit--dimcs "columnseprule")))

@@ -78,7 +78,7 @@
 
 (defun texit--defmacro (name str &optional global)
   "Define control sequence NAME as the parameterless macro with text STR."
-  (let ((i (texit--cs-index name)) (m (texit--make-macro (texit--str-toks str))))
+  (let ((i (texit--cs-index name)) (m (texit--make-macro (if (string-search "\\" str) (texit--tokenize-at str) (texit--str-toks str)))))
     (if global (texit--gset i m) (texit--lset i m))))
 
 (defun texit--dimreg (name)
@@ -650,7 +650,7 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
 (texit-defp "texit@slot" (tok)
   (texit--hcmd tok
     (let ((c (string-to-number (texit--plain-string (texit--read-delimited (list (texit--tok 12 ?.)) nil)))))
-      (texit--do-char c))))
+      (texit--kern-with-last c) (texit--do-char c) (setq texit--kern-next t))))
 
 (texit-defp "texit@accent" (tok)
   (texit--hcmd tok
@@ -660,7 +660,7 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
            (t1 (texit--real-t1-p)) (pre (and t1 base (texit--compose-pair base (nth 1 info))))
            (p (and pre (cl-position pre texit--t1-high))) (slot (if t1 (cdr (assoc name texit--t1-accents)) (nth 2 info))))
       (cond
-       (p (texit--do-char (+ 128 p)))
+       (p (texit--kern-with-last (+ 128 p)) (texit--do-char (+ 128 p)) (setq texit--kern-next t))
        ((null arg) (when slot (texit--do-char slot)))
        ((equal name "cedilla") (texit--exec "\\texit@cedilla") (setq texit--toks (append (texit--take-front 1) (list (texit--tok 1 ?{)) arg (list (texit--tok 2 ?})) texit--toks)))
        ((null slot) (setq texit--toks (append (list (texit--cs (concat "texit@" name)) (texit--tok 1 ?{)) arg (list (texit--tok 2 ?})) texit--toks)))

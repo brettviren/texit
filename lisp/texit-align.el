@@ -48,7 +48,7 @@
                            ((and (< tk (texit$ CS)) (= (ash tk -21) 4) (null u) (null loop))
                             (setq loop n) t)
                            ((or (and (< tk (texit$ CS)) (= (ash tk -21) 4))
-                                (texit--prim-named-p (texit--meaning tk) "cr"))
+                                (texit--cr-p tk))
                             (texit--error "Missing # inserted in alignment preamble")
                             (texit--unread tk) nil)
                            (t (unless (and (null u) (= tk (texit--tok 10 32))) (push tk u)) t))))
@@ -57,7 +57,7 @@
                      (setq tk (texit--preamble-token))
                      (cond ((< tk 0) (setq done t) nil)
                            ((and (< tk (texit$ CS)) (= (ash tk -21) 4)) nil)
-                           ((texit--prim-named-p (texit--meaning tk) "cr") (setq done t) nil)
+                           ((texit--cr-p tk) (setq done t) nil)
                            (t (push tk v) t))))
             (push (vector (nreverse u) (nreverse v) (texit-p "tabskip")) cols)
             (setq n (1+ n))))
@@ -66,6 +66,9 @@
         ;; An inner group confines \tabskip changes to the preamble? TeX does not.
         (let ((e (texit-p "everycr"))) (when e (setq texit--toks (append e texit--toks))))
         (texit--align-peek))))))
+
+(defun texit--cr-p (tk)
+  (let ((m (texit--meaning tk))) (or (texit--prim-named-p m "cr") (texit--prim-named-p m "crcr"))))
 
 (defun texit--preamble-token ()
   "Next preamble token, performing \\tabskip assignments and \\span."

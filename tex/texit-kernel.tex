@@ -528,7 +528,7 @@
 \newdimen\@ovri \def\@end@tempboxa{\endgroup}
 \def\texit@parboxpos#1#2#3{\ifx\relax#2\else\setlength\@tempdimb{#2}\setbox\@tempboxa\vbox to\@tempdimb{\csname bm@#3t\endcsname\unvbox\@tempboxa\csname bm@#3b\endcsname}\fi\if#1b\box\@tempboxa\else\if#1t\vtop{\unvbox\@tempboxa}\else\ifmmode\vcenter{\unvbox\@tempboxa}\else$\m@th\vcenter{\box\@tempboxa}$\fi\fi\fi}
 \@namedef{bm@ct}{\vss} \@namedef{bm@cb}{\vss} \@namedef{bm@tb}{\vss}
-\@namedef{bm@bt}{\vss} \let\@finalstrut@\relax \def\@finalstrut#1{\unskip\ifhmode\nobreak\fi\vrule\@width\z@\@height\z@\@depth\dp#1}
+\@namedef{bm@bt}{\vss} \let\@finalstrut@\relax \def\@finalstrut#1{\unskip\ifhmode\nobreak\else\vskip-\baselineskip\fi\vrule\@width\z@\@height\z@\@depth\dp#1}
 \def\minipage{\@ifnextchar[\@iminipage{\@iiiminipage c\relax[s]}}
 \def\@iminipage[#1]{\@ifnextchar[{\@iiminipage{#1}}{\@iiiminipage{#1}\relax[s]}}
 \def\@iiminipage#1[#2]{\@ifnextchar[{\@iiiminipage{#1}{#2}}{\@iiiminipage{#1}{#2}[#1]}}
@@ -579,16 +579,56 @@
 \newcount\texit@cnt \def\texit@clinei{\omit\texit@skipcols\@multispan\@tempcntb\unskip\leaders\hrule\@height\arrayrulewidth\hfill\cr}
 \def\texit@skipcols{\ifnum\@tabcnt>\z@\@multispan\@tabcnt&\omit\fi}
 \def\multicolumn#1#2#3{\omit\texit@multicol{#1}{#2}{\set@typeset@protect\@arstrut\ignorespaces#3\unskip}\ignorespaces}
-\def\@startpbox#1{\vtop\bgroup\setlength\hsize{#1}\@arrayparboxrestore\everypar{\vrule\@height\ht\@arstrutbox\@width\z@\everypar{}}\let\\\@normalcr@pbox}
-\def\@normalcr@pbox{\@normalcr} \def\@endpbox{\@finalstrut\@arstrutbox\par\egroup\hfil}
-\def\texit@mbox#1{$\vcenter\bgroup\setlength\hsize{#1}\@arrayparboxrestore\everypar{\vrule\@height\ht\@arstrutbox\@width\z@\everypar{}}}
-\def\texit@endmbox{\@finalstrut\@arstrutbox\par\egroup$\hfil}
+\def\@startpbox#1{\vtop\bgroup\setlength\hsize{#1}\@arrayparboxrestore\everypar{\vrule\@height\ht\@arstrutbox\@width\z@\everypar{}}}
+\def\@endpbox{\@finalstrut\@arstrutbox\par\egroup\hfil}
+% An m column of one line sits on the baseline; more lines are centred on the row.
+\newbox\texit@mcell
+\def\texit@mbox#1{\setbox\texit@mcell\vbox\bgroup\setlength\hsize{#1}\@arrayparboxrestore\everypar{\vrule\@height\ht\@arstrutbox\@width\z@\everypar{}}}
+\def\texit@endmbox{\@finalstrut\@arstrutbox\par\egroup
+  \ifdim\ht\texit@mcell>\ht\strutbox\lower.5\dimexpr\ht\texit@mcell-\ht\@arstrutbox+\baselineskip\relax\fi\box\texit@mcell\hfil}
 \def\texit@bbox#1{\vbox\bgroup\setlength\hsize{#1}\@arrayparboxrestore}
 \def\texit@endbbox{\@finalstrut\@arstrutbox\par\egroup\hfil} \def\texit@wbox#1{\setlength\@tempdima{#1}\hbox to\@tempdima\bgroup}
 \def\texit@endwbox{\egroup}
-\def\tabbing{\trivlist\item\relax\ttfamily@tabbing} \def\ttfamily@tabbing{\let\=\texit@tabset\let\>\texit@tabnext\def\kill{\par}\let\\\@normalcr\rightskip\@flushglue}
-\def\texit@tabset{\quad} \def\texit@tabnext{\qquad} \def\endtabbing{\endtrivlist}
-\newdimen\tabbingsep
+% tabbing.  A line is built up in \texit@tbline; the text since the last tab command is in
+% \texit@tbfield.  Tab stop N is at \csname texit@tb@N\endcsname.
+\newbox\texit@tbline \newbox\texit@tbfield
+\newcount\texit@tbcur \newcount\texit@tbmar \newcount\texit@tbnext \newcount\texit@tbhigh \newcount\texit@tbpush
+\newif\iftexit@tbright
+\newdimen\tabbingsep \tabbingsep\labelsep
+\def\texit@tbpos#1{\csname texit@tb@\number#1\endcsname}
+\def\texit@tbdef#1#2{\expandafter\xdef\csname texit@tb@\number#1\endcsname{\the\dimexpr#2\relax}}
+\def\texit@tbstart{\global\setbox\texit@tbfield\hbox\bgroup\color@begingroup}
+\def\texit@tbstop{\color@endgroup\egroup}
+\def\texit@tbadd{\global\setbox\texit@tbline\hbox{\unhbox\texit@tbline\unhbox\texit@tbfield}}
+\def\texit@tbstartline{\global\texit@tbcur\texit@tbnext\global\texit@tbmar\texit@tbnext\global\setbox\texit@tbline\hbox{}\texit@tbstart\strut}
+\def\texit@tbstopline{\unskip\texit@tbstop\iftexit@tbright\global\texit@tbrightfalse
+    \hb@xt@\dimexpr\@totalleftmargin+\linewidth\relax{\hskip\texit@tbpos\texit@tbmar\box\texit@tbline\hfil\box\texit@tbfield}%
+  \else\texit@tbadd\hbox{\hskip\texit@tbpos\texit@tbmar\box\texit@tbline}\fi}
+\def\texit@tbcr{\@ifstar{\texit@tbcrx\@M}{\texit@tbcrx\z@}} \def\texit@tbcrx#1{\@ifnextchar[{\texit@tbcropt#1}{\texit@tbcrend{#1}{}}}
+\def\texit@tbcropt#1[#2]{\texit@tbcrend{#1}{\vskip#2\relax}}
+\def\texit@tbcrend#1#2{\texit@tbstopline\penalty#1\relax#2\texit@tbstartline\ignorespaces}
+\def\texit@tbkill{\texit@tbstop\texit@tbstartline\ignorespaces}
+\def\texit@tbtab{\texit@tbstop\texit@tbadd\ifnum\texit@tbcur<\texit@tbhigh\global\advance\texit@tbcur\@ne\else\@latex@error{Undefined tab position}{}\fi
+  \@tempdima\dimexpr\texit@tbpos\texit@tbcur-\texit@tbpos\texit@tbmar-\wd\texit@tbline\relax\global\setbox\texit@tbline\hbox{\unhbox\texit@tbline\hskip\@tempdima}\texit@tbstart\ignorespaces}
+\def\texit@tbset{\texit@tbstop\texit@tbadd\global\advance\texit@tbcur\@ne\texit@tbdef\texit@tbcur{\texit@tbpos\texit@tbmar+\wd\texit@tbline}%
+  \ifnum\texit@tbcur>\texit@tbhigh\global\texit@tbhigh\texit@tbcur\fi\texit@tbstart\ignorespaces}
+\def\texit@tbleft{\texit@tbstop\texit@tbstart\ifnum\texit@tbcur>\z@\global\advance\texit@tbcur\m@ne\global\advance\texit@tbmar\m@ne\fi\ignorespaces}
+\def\texit@tbplus{\ifnum\texit@tbnext<\texit@tbhigh\global\advance\texit@tbnext\@ne\fi\ignorespaces}
+\def\texit@tbminus{\ifnum\texit@tbnext>\z@\global\advance\texit@tbnext\m@ne\fi\ignorespaces}
+\def\texit@tbquote{\texit@tbstop\global\setbox\texit@tbline\hbox{\unhbox\texit@tbline\hskip-\tabbingsep\llap{\box\texit@tbfield}\hskip\tabbingsep}\texit@tbstart\ignorespaces}
+\def\texit@tbflush{\texit@tbstop\texit@tbadd\global\texit@tbrighttrue\texit@tbstart\ignorespaces}
+\def\pushtabs{\global\advance\texit@tbpush\@ne\expandafter\xdef\csname texit@tbsave@\number\texit@tbpush\endcsname{\texit@tbhigh\number\texit@tbhigh\relax}\begingroup}
+\def\poptabs{\endgroup\global\csname texit@tbsave@\number\texit@tbpush\endcsname\global\advance\texit@tbpush\m@ne}
+\def\texit@tbaccent#1{\csname texit@tbacc@#1\endcsname}
+\let\texit@tbaccacute\' \let\texit@tbaccgrave\` \let\texit@tbaccbar\=
+\@namedef{texit@tbacc@'}{\texit@tbaccacute}\@namedef{texit@tbacc@`}{\texit@tbaccgrave}\@namedef{texit@tbacc@=}{\texit@tbaccbar}
+\def\tabbing{\lineskip\z@skip\let\>\texit@tbtab\let\<\texit@tbleft\let\=\texit@tbset\let\+\texit@tbplus\let\-\texit@tbminus
+  \let\`\texit@tbflush\let\'\texit@tbquote\let\\\texit@tbcr\let\kill\texit@tbkill\let\a\texit@tbaccent
+  \global\texit@tbhigh\z@\global\texit@tbnext\z@\global\texit@tbpush\z@\global\texit@tbrightfalse
+  \trivlist\item\relax\if@minipage\else\vskip\parskip\fi\texit@tbdef\z@\@totalleftmargin
+  \global\@inlabelfalse\global\setbox\@labels\box\voidb@x\@newlistfalse\everypar{}\texit@tbstartline\ignorespaces}
+\def\endtabbing{\texit@tbstopline\ifnum\texit@tbpush>\z@\@latex@error{\string\pushtabs\space without \string\poptabs}{}\fi\endtrivlist}
+
 % ---------------------------------------------------------------- page layout
 \newdimen\paperheight \newdimen\paperwidth \paperwidth=8.5in \paperheight=11in \newdimen\textheight \newdimen\textwidth \newdimen\topmargin \newdimen\oddsidemargin \newdimen\evensidemargin \newdimen\headheight \newdimen\headsep \newdimen\footskip \newdimen\footheight \newdimen\columnsep \newdimen\columnseprule \newdimen\columnwidth \newdimen\marginparwidth \newdimen\marginparsep \newdimen\marginparpush \newdimen\bibindent \newdimen\normalmarginparwidth \let\@themargin\oddsidemargin \newcount\@topnum \newcount\@dbltopnum \newcount\@botnum \newcount\@colnum \newskip\floatsep \newskip\textfloatsep \newskip\intextsep \newskip\dblfloatsep \newskip\dbltextfloatsep \newskip\@fptop \newskip\@fpsep \newskip\@fpbot \newskip\@dblfptop \newskip\@dblfpsep \newskip\@dblfpbot \newdimen\footnotesep \newcounter{topnumber}
 \newcounter{bottomnumber} \newcounter{totalnumber} \newcounter{dbltopnumber} \c@topnumber2 \c@bottomnumber1 \c@totalnumber3 \c@dbltopnumber2 \def\topfraction{.7}
@@ -613,7 +653,7 @@
 \def\onecolumn{\clearpage\hsize\textwidth\columnwidth\textwidth\linewidth\hsize\@twocolumnfalse\texit@pagewhatsit{\def\texit@columns{1}}}
 \protected\def\twocolumn{\clearpage\global\columnwidth\textwidth\global\advance\columnwidth-\columnsep\global\divide\columnwidth\tw@\global\hsize\columnwidth\global\linewidth\columnwidth\global\@twocolumntrue\texit@pagewhatsit{\def\texit@columns{2}}\@ifnextchar[\@topnewpage\relax}
 \long\def\@topnewpage[#1]{\setbox\@tempboxa\vbox{\hsize\textwidth\linewidth\textwidth\@parboxrestore\col@number\@ne#1\vskip-\dbltextfloatsep}\texit@float{texit@span}{t}{\@tempboxa}}
-\def\texit@columns{1} \chardef\col@number=1 \newskip\dummyskip
+\def\texit@columns{1} \newcount\col@number \col@number\@ne \newskip\dummyskip
 \def\@float#1{\@ifnextchar[{\@xfloat{#1}}{\edef\reserved@a{\noexpand\@xfloat{#1}[\csname fps@#1\endcsname]}\reserved@a}}
 \def\@dblfloat#1{\@float{#1}} \def\@xfloat#1[#2]{\@bsphack\def\@captype{#1}\edef\texit@fps{#2}\setbox\@tempboxa\vbox\bgroup\color@begingroup\hsize\columnwidth\@parboxrestore\@floatboxreset}
 \def\@floatboxreset{\reset@font\normalsize\@setminipage} \def\end@float{\par\vskip\z@skip\color@endgroup\egroup\expandafter\texit@float\expandafter{\@captype}{\texit@fps}{\@tempboxa}\@esphack}
@@ -636,13 +676,13 @@
 \long\def\@makefntext#1{\parindent1em\noindent\hb@xt@1.8em{\hss\@makefnmark}#1}
 \def\marginpar{\@ifnextchar[\@xmpar\@ympar} \long\def\@xmpar[#1]#2{\@ympar{#2}}
 \long\def\@ympar#1{\@bsphack\setbox\@tempboxa\vtop{\hsize\marginparwidth\@parboxrestore\footnotesize@mp\hbadness\@M#1\@@par}\ifhmode\vadjust{\texit@placemargin}\else\texit@placemargin\fi\@esphack}
-\let\footnotesize@mp\relax \def\texit@placemargin{\vbox to\z@{\vss\hb@xt@\columnwidth{\hfil\rlap{\hskip\marginparsep\box\@tempboxa}}\kern\dp\strutbox}\prevdepth\dp\strutbox}
-\let\reversemarginpar\relax \let\normalmarginpar\relax \def\texit@placemargin{\nointerlineskip\vbox to\z@{\vskip-.7\baselineskip\hb@xt@\columnwidth{\hfil\rlap{\hskip\marginparsep\copy\@tempboxa}}\vss}}
+\let\footnotesize@mp\relax \def\texit@placemargin{\texit@mpar\@tempboxa}\newif\if@reversemargin
+\def\reversemarginpar{\global\@reversemargintrue} \def\normalmarginpar{\global\@reversemarginfalse}
 % ---------------------------------------------------------------- sectioning
 \newcounter{secnumdepth} \newcounter{tocdepth} \def\@seccntformat#1{\ifcsname texit@tflab@#1\endcsname\csname texit@tflab@#1\endcsname\hskip\csname texit@tfsep@#1\endcsname\relax\else\csname the#1\endcsname\quad\fi}
-\def\texit@sectitle#1{\ifcsname texit@tfbef@#1\endcsname\csname texit@tfbef@#1\expandafter\endcsname\fi}
+\def\texit@sectitle#1#2{\ifcsname texit@tfbef@#1\endcsname\csname texit@tfbef@#1\endcsname{#2}\else#2\fi}
  \def\secdef#1#2{\@ifstar{#2}{\@dblarg{#1}}} \def\@startsection#1#2#3#4#5#6{\if@noskipsec\leavevmode\fi\par\@tempskipa#4\relax\@afterindenttrue\ifdim\@tempskipa<\z@\@tempskipa-\@tempskipa\@afterindentfalse\fi\if@nobreak\everypar{}\else\addpenalty\@secpenalty\addvspace\@tempskipa\fi\@ifstar{\@ssect{#3}{#4}{#5}{#6}}{\@dblarg{\@sect{#1}{#2}{#3}{#4}{#5}{#6}}}}
-\newcount\@secpenalty \@secpenalty=-300 \def\@sect#1#2#3#4#5#6[#7]#8{\ifnum#2>\c@secnumdepth\let\@svsec\@empty\else\refstepcounter{#1}\protected@edef\@svsec{\@seccntformat{#1}\relax}\fi\protected@edef\@currentlabelname{#7}\@tempskipa#5\relax\ifdim\@tempskipa>\z@\begingroup#6{\@hangfrom{\hskip#3\relax\@svsec}\interlinepenalty\@M#8\@@par}\endgroup\csname #1mark\endcsname{#7}\texit@secdest{#1}\addcontentsline{toc}{#1}{\ifnum#2>\c@secnumdepth\else\numberline{\csname the#1\endcsname}\fi#7}\else\def\@svsechd{#6{\hskip#3\relax\@svsec#8}\csname #1mark\endcsname{#7}\addcontentsline{toc}{#1}{\ifnum#2>\c@secnumdepth\else\numberline{\csname the#1\endcsname}\fi#7}}\fi\@xsect{#5}}
+\newcount\@secpenalty \@secpenalty=-300 \def\@sect#1#2#3#4#5#6[#7]#8{\ifnum#2>\c@secnumdepth\let\@svsec\@empty\else\refstepcounter{#1}\protected@edef\@svsec{\@seccntformat{#1}\relax}\fi\protected@edef\@currentlabelname{#7}\@tempskipa#5\relax\ifdim\@tempskipa>\z@\begingroup#6{\@hangfrom{\hskip#3\relax\@svsec}\interlinepenalty\@M\texit@sectitle{#1}{#8}\@@par}\endgroup\csname #1mark\endcsname{#7}\texit@secdest{#1}\addcontentsline{toc}{#1}{\ifnum#2>\c@secnumdepth\else\numberline{\csname the#1\endcsname}\fi#7}\else\def\@svsechd{#6{\hskip#3\relax\@svsec\texit@sectitle{#1}{#8}}\csname #1mark\endcsname{#7}\addcontentsline{toc}{#1}{\ifnum#2>\c@secnumdepth\else\numberline{\csname the#1\endcsname}\fi#7}}\fi\@xsect{#5}}
 \def\texit@secdest#1{} \def\@ssect#1#2#3#4#5{\protected@edef\@currentlabelname{#5}\@tempskipa#3\relax\ifdim\@tempskipa>\z@\begingroup#4{\@hangfrom{\hskip#1}\interlinepenalty\@M#5\@@par}\endgroup\else\def\@svsechd{#4{\hskip#1\relax#5}}\fi\@xsect{#3}}
 \def\@xsect#1{\@tempskipa#1\relax\ifdim\@tempskipa>\z@\par\nobreak\vskip\@tempskipa\@afterheading\else\@nobreakfalse\global\@noskipsectrue\everypar{\if@noskipsec\global\@noskipsecfalse{\setbox\z@\lastbox}\clubpenalty\@M\begingroup\@svsechd\endgroup\unskip\@tempskipa#1\relax\hskip-\@tempskipa\else\clubpenalty\@clubpenalty\everypar{}\fi}\fi\ignorespaces}
 \def\@afterheading{\@nobreaktrue\everypar{\if@nobreak\@nobreakfalse\clubpenalty\@M\if@afterindent\else{\setbox\z@\lastbox}\fi\else\clubpenalty\@clubpenalty\everypar{}\fi}}
@@ -743,7 +783,7 @@
 \def\texit@input#1{\@@input{#1}} \def\@input#1{\IfFileExists{#1}{\@@input#1 }{}}
 \def\@input@#1{\InputIfFileExists{#1}{}{}} \def\@missingfileerror#1#2{}
 \def\nofiles{} \def\@latexbug{} \newif\if@texit@indoc
-\def\document{\endgroup\@texit@indoctrue\texit@docstart\@begindocumenthook\let\@nodocument\relax\let\usepackage\@undefined@\global\@noskipsecfalse\ignorespaces}
+\def\document{\endgroup\@texit@indoctrue\texit@docstart\@begindocumenthook\let\@nodocument\relax\let\usepackage\@undefined@\global\@noskipsecfalse\prevdepth\z@\ignorespaces}
 \def\@undefined@{\@latex@error{Can be used only in preamble}{}}
 \let\usepackage@\usepackage \def\@undefined@{\usepackage@} \def\texit@docstart{\columnwidth\textwidth\@clubpenalty\clubpenalty\if@twocolumn\advance\columnwidth-\columnsep\divide\columnwidth\tw@\texit@pagewhatsit{\def\texit@columns{2}}\fi\hsize\columnwidth\linewidth\hsize\normalsize\everypar{}\texit@settopts}
 \def\texit@settopts{} \def\enddocument{\par\@enddocumenthook\global\@texit@indocfalse\clearpage\texit@finish}

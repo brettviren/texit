@@ -325,7 +325,7 @@
 \protected\def\fcolorbox{\@ifnextchar[{\texit@fcboxo}{\texit@fcbox}}
 \def\texit@fcboxo[#1]#2{\@ifnextchar[{\texit@fcboxoo{[#1]{#2}}}{\texit@fcboxoo{[#1]{#2}}[#1]}}
 \def\texit@fcboxoo#1[#2]#3#4{\texit@fcboxx{#1}{[#2]{#3}}{#4}}
-\def\texit@fcbox#1#2#3{\texit@fcboxx{{#1}}{{#2}}{#3}} \def\texit@fcboxx#1#2#3{\leavevmode{\setbox\@tempboxa\hbox{\kern\fboxsep{#3}\kern\fboxsep}\setbox\@tempboxa\texit@bgbox{#2}\@tempdima\ht\@tempboxa\advance\@tempdima\fboxrule\@tempdimb\dp\@tempboxa\advance\@tempdimb\fboxrule\hbox{\lower\@tempdimb\hbox{\vbox{{\color#1\hrule\@height\fboxrule}\hbox{{\color#1\vrule\@width\fboxrule}\box\@tempboxa{\color#1\vrule\@width\fboxrule}}{\color#1\hrule\@height\fboxrule}}}}}}
+\def\texit@fcbox#1#2#3{\texit@fcboxx{{#1}}{{#2}}{#3}} \def\texit@fcboxx#1#2#3{\leavevmode{\setbox\@tempboxa\hbox{\kern\fboxsep{#3}\kern\fboxsep}\setbox\@tempboxa\hbox{\texit@bgbox{#2}}\@tempdima\ht\@tempboxa\advance\@tempdima\fboxrule\@tempdimb\dp\@tempboxa\advance\@tempdimb\fboxrule\hbox{\lower\@tempdimb\hbox{\vbox{{\color#1\hrule\@height\fboxrule}\hbox{{\color#1\vrule\@width\fboxrule}\box\@tempboxa{\color#1\vrule\@width\fboxrule}}{\color#1\hrule\@height\fboxrule}}}}}}
 \def\texit@pkg@colortbl#1{\usepackage{array}} \def\rowcolor{\noalign\bgroup\@ifnextchar[\texit@rowcolo{\texit@rowcolx\relax}}
 \def\texit@rowcolo[#1]#2{\texit@rowcoly{[#1]{#2}}} \def\texit@rowcolx#1#2{\texit@rowcoly{{#2}}}
 \def\texit@rowcoly#1{\texit@setrowcolor#1\egroup} \def\cellcolor{\@ifnextchar[\texit@cellcolo{\texit@cellcolx}}
@@ -390,7 +390,7 @@
 \newskip\LTleft \newskip\LTright \newskip\LTpre \newskip\LTpost \newcount\LTchunksize \LTleft\z@\@plus1fill \LTright\z@\@plus1fill \LTpre\bigskipamount \LTpost\bigskipamount \newdimen\LTcapwidth \LTcapwidth4in \def\longtable{\@testopt\texit@longtable c}
 \def\texit@longtable[#1]#2{\par\refstepcounter{table}\global\advance\c@table\m@ne\def\@captype{table}\setbox\@tempboxa\vbox\bgroup\setbox\@arstrutbox\hbox{\vrule\@height\arraystretch\ht\strutbox\@depth\arraystretch\dp\strutbox\@width\z@}\let\@arstrut\texit@ltstrut\let\col@sep\tabcolsep\let\\\@tabularcr\let\tabularnewline\\\lineskip\z@skip\baselineskip\z@skip\everycr{}\tabskip\z@skip\def\endhead{\texit@ltmark{head}}\def\endfirsthead{\texit@ltmark{firsthead}}\def\endfoot{\texit@ltmark{foot}}\def\endlastfoot{\texit@ltmark{lastfoot}}\let\caption\texit@ltcaption\m@th\texit@halign{}{#2}}
 \def\texit@ltstrut{\relax\ifmmode\copy\@arstrutbox\else\unhcopy\@arstrutbox\fi}
-\def\endlongtable{\crcr\egroup\egroup\par\addvspace\LTpre\texit@ltput\par\addvspace\LTpost\@endpetrue}
+\def\endlongtable{\crcr\egroup\egroup\par\addvspace\LTpre\texit@ltput\par\addvspace\LTpost}
 \def\texit@ltmark#1{\crcr\noalign{\texit@listmark{#1}}} \def\texit@ltcaption{\noalign\bgroup\@ifstar{\egroup\texit@ltcapx{}}{\@ifnextchar[\texit@ltcapo\texit@ltcapa}}
 \def\texit@ltcapo[#1]{\egroup\texit@ltcapb} \def\texit@ltcapa{\egroup\texit@ltcapb}
 \def\texit@ltcapb#1{\noalign{\global\advance\c@table\@ne}\texit@ltcapx{\tablename\ \thetable: }{#1}}
@@ -486,12 +486,21 @@
 \def\texit@fcell#1#2#3{\csname f@ncy@#1#2#3\endcsname} \def\texit@fhbox#1#2#3{\vbox{\hb@xt@\headwidth{\texit@frow#1#2}#3}\hss}
 \def\texit@ffbox#1#2{\ifdim\footrulewidth>\z@\vtop{\footrule\hb@xt@\headwidth{\texit@frow#1#2}}\else\hb@xt@\headwidth{\texit@frow#1#2}\fi\hss}
 \def\texit@frow#1#2{\rlap{\parbox[b]{\headwidth}{\raggedright\texit@fcell#1#2L\strut}}\hfill\parbox[b]{\headwidth}{\centering\texit@fcell#1#2C\strut}\hfill\llap{\parbox[b]{\headwidth}{\raggedleft\texit@fcell#1#2R\strut}}}
-\let\texit@pkg@titlesec\@gobble \let\texit@pkg@titletoc\@gobble \let\texit@pkg@sectsty\@gobble \let\texit@pkg@tocloft\@gobble \let\texit@pkg@tocbibind\@gobble \let\texit@pkg@titling\@gobble \let\texit@pkg@abstract\@gobble \let\texit@pkg@authblk\@gobble \let\texit@pkg@appendix\@gobble \def\titleformat{\@ifstar\texit@tfstar\texit@tf}
+\def\texit@pkg@titlesec#1{\let\@startsection\texit@ts@startsection} \let\texit@pkg@titletoc\@gobble \let\texit@pkg@sectsty\@gobble \let\texit@pkg@tocloft\@gobble \let\texit@pkg@tocbibind\@gobble \let\texit@pkg@titling\@gobble \let\texit@pkg@abstract\@gobble \let\texit@pkg@authblk\@gobble \let\texit@pkg@appendix\@gobble \def\titleformat{\@ifstar\texit@tfstar\texit@tf}
 \def\texit@tfstar#1#2{} \def\texit@tf#1{\@ifnextchar[{\texit@tfx#1}{\texit@tfx#1[hang]}}
 \def\texit@tfx#1[#2]#3#4#5#6{\texit@titleformat#1{#2}{#3}{#4}{#5}{#6}\@ifnextchar[\@gobbleopt\relax}
 \def\texit@titleformat#1#2#3#4#5#6{\edef\texit@tn{\expandafter\@gobble\string#1}\@namedef{texit@tffmt@\texit@tn}{#3}\@namedef{texit@tflab@\texit@tn}{#4}\@namedef{texit@tfsep@\texit@tn}{#5}\@namedef{texit@tfbef@\texit@tn}{#6}\texit@redosec#1}
 \def\texit@redosec#1{} \def\titlespacing{\@ifstar\texit@ts\texit@ts}
-\def\texit@ts#1#2#3#4{} \def\titlelabel#1{\def\@seccntformat##1{#1}}
+% \titlespacing{\section}{LEFT}{BEFORE}{AFTER}: kept in \texit@ts@section and applied by \@startsection.
+\def\texit@ts#1#2#3#4{\edef\texit@tn{\expandafter\@gobble\string#1}\@namedef{texit@tsl@\texit@tn}{#2}\@namedef{texit@tsb@\texit@tn}{\texit@tsskip#3\@nil}\@namedef{texit@tsa@\texit@tn}{\texit@tsskip#4\@nil}}
+\def\texit@tsskip#1#2\@nil{\if*#1#2ex\@plus.3ex\@minus.06ex\else#1#2\fi}
+\let\texit@ltx@startsection\@startsection
+\def\texit@ts@startsection#1#2#3#4#5#6{%
+  \ifcsname texit@tffmt@#1\endcsname\expandafter\let\expandafter\texit@tsfmt\csname texit@tffmt@#1\endcsname\else\def\texit@tsfmt{#6}\fi
+  \ifcsname texit@tsb@#1\endcsname
+    \edef\@tempa{\noexpand\texit@ltx@startsection{#1}{#2}{\csname texit@tsl@#1\endcsname}{-\glueexpr\csname texit@tsb@#1\endcsname\relax}{\csname texit@tsa@#1\endcsname}}%
+  \else\def\@tempa{\texit@ltx@startsection{#1}{#2}{#3}{#4}{#5}}\fi
+  \@tempa{\texit@tsfmt}} \def\titlelabel#1{\def\@seccntformat##1{#1}}
 \def\sectionfont#1{} \def\subsectionfont#1{} \def\allsectionsfont#1{}
 \def\cftsecleader{} \def\pretitle#1{} \def\posttitle#1{} \def\preauthor#1{}
 \def\postauthor#1{} \def\predate#1{} \def\postdate#1{} \newcommand\affil[2][]{}
@@ -527,7 +536,10 @@
 \def\texit@pkg@caption#1{\captionsetup{#1}} \def\captionsetup{\@testopt\texit@capsetup{}}
 \def\texit@capsetup[#1]#2{\texit@captionkeys{#2}} \def\texit@capfont{}
 \def\texit@caplabelfont{} \def\texit@capsep{: } \def\texit@capjust{}
-\newif\iftexit@capsingle \texit@capsingletrue \long\def\texit@capmake#1#2{\vskip\abovecaptionskip{\texit@capfont\def\@tempa{#1}\sbox\@tempboxa{{\texit@caplabelfont#1\texit@capsep}#2}\iftexit@capsingle\ifdim\wd\@tempboxa>\hsize\texit@capjust\noindent{\texit@caplabelfont#1\texit@capsep}#2\par\else\global\@minipagefalse\hb@xt@\hsize{\hfil\box\@tempboxa\hfil}\fi\else\texit@capjust\noindent{\texit@caplabelfont#1\texit@capsep}#2\par\fi}\vskip\belowcaptionskip}
+\newif\iftexit@capsingle \texit@capsingletrue % As the caption package does it, the caption is a box of its own that begins with a strut.
+\long\def\texit@capmake#1#2{\vskip\abovecaptionskip{\texit@capfont\nointerlineskip\sbox\@tempboxa{\strut{\texit@caplabelfont#1\texit@capsep}#2}%
+  \iftexit@capsingle\ifdim\wd\@tempboxa>\hsize\texit@cappar{#1}{#2}\else\global\@minipagefalse\hb@xt@\hsize{\hfil\strut\box\@tempboxa\hfil}\fi\else\texit@cappar{#1}{#2}\fi}\vskip\belowcaptionskip}
+\long\def\texit@cappar#1#2{\texit@capjust\noindent\strut{\texit@caplabelfont#1\texit@capsep}#2\strut\par}
 \let\texit@caption\caption \def\caption{\@ifstar\texit@capstar\texit@caption}
 \long\def\texit@capstar#1{\par\begingroup\@parboxrestore\normalsize\def\texit@caplabelfont{}\def\texit@capsep{}\@makecaption{}{\ignorespaces#1}\par\endgroup}
 \def\captionof#1{\def\@captype{#1}\caption} \def\captionlistentry#1{}
@@ -558,8 +570,8 @@
 \newcommand\listofalgorithms{\section*{List of Algorithms}\@starttoc{loa}}
 \def\texit@pkg@algorithm#1{\floatstyle{ruled}\newfloat{algorithm}{htbp}{loa}\floatname{algorithm}{Algorithm}}
 \let\texit@pkg@algorithmicx\@gobble \let\texit@pkg@algpseudocode\@gobble \let\texit@pkg@algorithmic\@gobble \let\texit@pkg@algcompatible\@gobble \newcount\texit@alg@ln \newcount\texit@alg@lev \newcount\texit@alg@mod \def\algorithmic{\@testopt\texit@algorithmic0}
-\def\texit@algorithmic[#1]{\texit@alg@mod#1\relax\texit@alg@ln\z@\texit@alg@lev\z@\list{}{\topsep\z@\itemsep\z@\parsep\z@\partopsep\z@\leftmargin\ifnum#1>\z@1.6em\else\z@\fi\labelwidth1.2em\labelsep.5em\itemindent\z@}\texit@algdefs}
-\def\endalgorithmic{\endlist} \def\texit@algline{\global\advance\texit@alg@ln\@ne\item[\ifnum\texit@alg@mod>\z@\count@\texit@alg@ln\divide\count@\texit@alg@mod\multiply\count@\texit@alg@mod\ifnum\count@=\texit@alg@ln\footnotesize\the\texit@alg@ln:\fi\fi]\hskip\texit@alg@lev\dimexpr1.5em\relax\ignorespaces}
+\def\texit@algorithmic[#1]{\texit@alg@mod#1\relax\texit@alg@ln\z@\texit@alg@lev\z@\list{}{\topsep\z@\itemsep\z@\parsep\z@\partopsep\z@\leftmargin\ifnum#1>\z@1.7em\else\z@\fi\labelwidth1.2em\labelsep.5em\itemindent\z@}\texit@algdefs}
+\def\endalgorithmic{\endlist\vskip\tw@\p@} \def\texit@algline{\global\advance\texit@alg@ln\@ne\item[\ifnum\texit@alg@mod>\z@\count@\texit@alg@ln\divide\count@\texit@alg@mod\multiply\count@\texit@alg@mod\ifnum\count@=\texit@alg@ln\footnotesize\the\texit@alg@ln:\fi\fi]\hskip\texit@alg@lev\dimexpr1.5em\relax\ignorespaces}
 \def\texit@algin{\advance\texit@alg@lev\@ne} \def\texit@algout{\advance\texit@alg@lev\m@ne}
 \def\texit@kw#1{\textbf{#1}}
 \def\texit@algdefs{\def\State{\texit@algline}\def\Statex{\item[]}\def\Require{\item[\texit@kw{Require:}]}\def\Ensure{\item[\texit@kw{Ensure:}]}\def\If##1{\texit@algline\texit@kw{if} ##1 \texit@kw{then}\texit@algin}\def\ElsIf##1{\texit@algout\texit@algline\texit@kw{else if} ##1 \texit@kw{then}\texit@algin}\def\Else{\texit@algout\texit@algline\texit@kw{else}\texit@algin}\def\EndIf{\texit@algout\texit@algline\texit@kw{end if}}\def\For##1{\texit@algline\texit@kw{for} ##1 \texit@kw{do}\texit@algin}\def\ForAll##1{\texit@algline\texit@kw{for all} ##1 \texit@kw{do}\texit@algin}\def\EndFor{\texit@algout\texit@algline\texit@kw{end for}}\def\While##1{\texit@algline\texit@kw{while} ##1 \texit@kw{do}\texit@algin}\def\EndWhile{\texit@algout\texit@algline\texit@kw{end while}}\def\Repeat{\texit@algline\texit@kw{repeat}\texit@algin}\def\Until##1{\texit@algout\texit@algline\texit@kw{until} ##1}\def\Loop{\texit@algline\texit@kw{loop}\texit@algin}\def\EndLoop{\texit@algout\texit@algline\texit@kw{end loop}}\def\Procedure##1##2{\texit@algline\texit@kw{procedure} \textsc{##1}(##2)\texit@algin}\def\EndProcedure{\texit@algout\texit@algline\texit@kw{end procedure}}\def\Function##1##2{\texit@algline\texit@kw{function} \textsc{##1}(##2)\texit@algin}\def\EndFunction{\texit@algout\texit@algline\texit@kw{end function}}\def\Call##1##2{\textsc{##1}(##2)}\def\Return{\texit@kw{return} }\def\Comment##1{\hfill$\triangleright$ ##1}\def\STATE{\State}\def\REQUIRE{\Require}\def\ENSURE{\Ensure}\def\IF{\If}\def\ELSIF{\ElsIf}\def\ELSE{\Else}\def\ENDIF{\EndIf}\def\FOR{\For}\def\FORALL{\ForAll}\def\ENDFOR{\EndFor}\def\WHILE{\While}\def\ENDWHILE{\EndWhile}\def\RETURN{\State\Return}\def\COMMENT{\Comment}\def\REPEAT{\Repeat}\def\UNTIL{\Until}}
@@ -578,13 +590,16 @@
 \def\lstloadlanguages#1{} \let\lstalias\@gobbletwo \def\lstnewenvironment#1{\@testopt{\texit@lstne{#1}}{0}}
 \def\texit@lstne#1[#2]{\@testopt{\texit@lstnex{#1}{#2}}{}} \def\texit@lstnex#1#2[#3]#4#5{\@namedef{#1}{\texit@lst{#1}{}}\@namedef{end#1}{\texit@lstend}}
 \def\texit@lst#1#2{\begingroup\texit@lstkeys{#2}\edef\texit@lsttmp{\endgroup\noexpand\texit@lstbegin{#1}{\texit@lstlang}}\texit@lstpre\expandafter\texit@lstbeginx{#1}}
-\def\texit@lst#1#2{\texit@lstkeys{#2}\par\texit@lstcaptop\trivlist\item\relax\if@minipage\else\vskip\parskip\fi\texit@lstframetop\texit@lstbasic\leftskip\@totalleftmargin\advance\leftskip\texit@lstleft\rightskip\z@skip\parindent\z@\parfillskip\@flushglue\parskip\z@skip\let\par\@@par\@@par\global\@inlabelfalse\everypar{}\hyphenchar\font\m@ne\frenchspacing\texit@lstno\texit@lstfirst\relax\expandafter\texit@listing\expandafter{\@firstofone{#1}}{\texit@lstlang}{\texit@lstline}}
+\def\texit@lst#1#2{\texit@lstkeys{#2}\par\addvspace\medskipamount\texit@lstcaptop\texit@lstframetop\texit@lstbasic
+  \leftskip\@totalleftmargin\advance\leftskip\texit@lstleft\rightskip\z@skip\parindent\z@\parfillskip\@flushglue\parskip\z@skip
+  \let\par\@@par\everypar{}\hyphenchar\font\m@ne\frenchspacing\texit@lstno\texit@lstfirst\relax
+  \expandafter\texit@listing\expandafter{\@firstofone{#1}}{\texit@lstlang}{\texit@lstline}}
 \newcount\texit@lstno \def\texit@lstbasic{\small\ttfamily} \def\texit@lstleft{\z@}
-\def\texit@lstlang{} \def\texit@lstfirst{1} \let\texit@lstcaptop\relax \let\texit@lstcapbot\relax \let\texit@lstframetop\relax \let\texit@lstframebot\relax \let\texit@lstnumber\relax \let\texit@lstbg\relax
+\def\texit@lstlang{} \def\texit@lstfirst{1} \let\texit@lstcaptop\relax \let\texit@lstcapbot\relax \let\texit@lstframetop\relax \let\texit@lstframebot\relax \let\texit@lstnumber\relax \let\texit@lstbg\@empty
 \def\texit@lstline#1{\leavevmode\texit@lstbg\texit@lstnumber\strut#1\@@par\global\advance\texit@lstno\@ne\penalty\interlinepenalty}
-\def\texit@lstend{\texit@lstframebot\endtrivlist\texit@lstcapbot}
+\def\texit@lstend{\texit@lstframebot\texit@lstcapbot\addvspace\medskipamount\global\@endpetrue\aftergroup\@doendpe}
 \def\texit@lstnumleft{\llap{{\texit@lstnumstyle\the\texit@lstno}\kern\texit@lstnumsep}}
-\def\texit@lstnumstyle{\tiny} \def\texit@lstnumsep{10pt} \def\lstinputlisting{\@testopt\texit@lstinput{}}
+\def\texit@lstnumstyle{\normalfont} \def\texit@lstnumsep{10pt} \def\lstinputlisting{\@testopt\texit@lstinput{}}
 \def\texit@lstinput[#1]#2{\texit@inputverb{#2}{\begin{lstlisting}[#1]}{\end{lstlisting}}}
 \newcommand\inputminted[3][]{\texit@inputverb{#3}{\begin{minted}[#1]{#2}}{\end{minted}}}
 \def\verbatiminput#1{\texit@inputverb{#1}{\begin{verbatim}}{\end{verbatim}}}
@@ -605,12 +620,15 @@
 \def\spverbatim{\texit@verbstart\def\texit@vsp{\ }\texit@verbatim{spverbatim}{\texit@vline}}
 \let\endspverbatim\endverbatim
 % ================================================================ bibliographies
-\def\texit@pkg@natbib#1{\@for\texit@o:=#1\do{\@ifundefined{texit@nb@\texit@o}{}{\csname texit@nb@\texit@o\endcsname}}\protected\def\citet{\@ifstar{\texit@nbt}{\texit@nbt}}\protected\def\citep{\@ifstar\texit@nbp\texit@nbp}\let\cite\citet\iftexit@nbnum\let\cite\citep\fi\texit@nbinit}
-\newif\iftexit@nbnum \def\texit@nb@numbers{\texit@nbnumtrue} \def\texit@nb@square{\def\texit@nbo{[}\def\texit@nbc{]}}
+\def\texit@pkg@natbib#1{\@for\texit@o:=#1\do{\@ifundefined{texit@nb@\texit@o}{}{\csname texit@nb@\texit@o\endcsname}}\protected\def\citet{\@ifstar{\texit@nbt}{\texit@nbt}}\protected\def\citep{\@ifstar\texit@nbp\texit@nbp}\let\cite\citet\iftexit@nbnum\let\cite\citep\def\texit@nbsep{,}\else\def\endthebibliography{\endlist\vskip-\lastskip}\let\thebibliography\texit@nbbib\let\@lbibitem\texit@nblbibitem\fi\texit@nbinit}
+\def\texit@nbsep{;} \newif\iftexit@nbnum \def\texit@nb@numbers{\texit@nbnumtrue} \def\texit@nb@square{\def\texit@nbo{[}\def\texit@nbc{]}}
 \def\texit@nb@round{\def\texit@nbo{(}\def\texit@nbc{)}} \def\texit@nbo{(}
 \def\texit@nbc{)} \def\texit@nbinit{\iftexit@nbnum\texit@nb@square\fi}
 \def\setcitestyle#1{} \def\bibpunct{\@testopt\texit@bp{}} \def\texit@bp[#1]#2#3#4#5#6#7{\def\texit@nbo{#2}\def\texit@nbc{#3}}
-\newskip\bibsep \newdimen\bibhang \let\bibfont\relax \let\bibpreamble\relax \def\texit@nbt{\@testopt\texit@nbta{}}
+\newskip\bibsep \newdimen\bibhang \bibhang1em \bibsep4pt\@plus2pt\@minus1pt \advance\bibsep4pt\@plus2pt\@minus1pt
+\def\texit@nbbib#1{\texit@bibhead\list{}{\labelwidth\z@\leftmargin\bibhang\itemindent-\bibhang\itemsep\bibsep\parsep\z@
+  \usecounter{enumiv}\let\p@enumiv\@empty\def\theenumiv{\@arabic\c@enumiv}}\sloppy\clubpenalty4000 \@clubpenalty\clubpenalty\widowpenalty4000 \sfcode`\.\@m}
+\def\texit@nblbibitem[#1]#2{\item[]\protected@edef\@currentlabel{#1}\texit@labeltype{bib}\texit@setlabel{bib@#2}\ignorespaces} \let\bibfont\relax \let\bibpreamble\relax \def\texit@nbt{\@testopt\texit@nbta{}}
 \def\texit@nbta[#1]{\@testopt{\texit@nbtb{#1}}{}} \def\texit@nbtb#1[#2]#3{\texit@natcite t{#1}{#2}{#3}}
 \def\texit@nbp{\@testopt\texit@nbpa{}} \def\texit@nbpa[#1]{\@ifnextchar[{\texit@nbpb{#1}}{\texit@nbpb{}[#1]}}
 \def\texit@nbpb#1[#2]#3{\texit@natcite p{#1}{#2}{#3}} \def\citealt#1{\texit@natcite a{}{}{#1}}

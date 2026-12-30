@@ -101,7 +101,6 @@
               cur)))
     (setq cur (nreverse cur))
     (let* ((head (cdr (assq 'head parts))) (first (if (assq 'firsthead parts) (cdr (assq 'firsthead parts)) head)) (foot (cdr (assq 'foot parts))) (last (if (assq 'lastfoot parts) (cdr (assq 'lastfoot parts)) foot)))
-      (setq texit--prev-depth texit--ignore-depth)
       (dolist (n first) (texit--tail-append n))
       (texit--tail-append (texit--whatsit 'head head foot))
       (while cur
@@ -148,12 +147,14 @@
           (setq ratio (lambda (s d1 d2) (if (and s (string-match "\\([0-9.]+\\):\\([0-9.]+\\)" s)) (let ((a (string-to-number (match-string 1 s))) (b (string-to-number (match-string 2 s)))) (/ (float a) (+ a b))) (/ (float d1) (+ d1 d2)))))
           ;; Horizontal.
           (cond ((and l r) (setq w (- ph0 l r))) ((and l w) (setq r (- ph0 l w))) ((and r w) (setq l (- ph0 r w)))
-                (l (setq r (if (or hr (not two)) (round (* l (- (/ 1.0 (funcall ratio hr 1 1)) 1))) (round (* l 1.5))) w (- ph0 l r)))
-                (r (setq l (if (or hr (not two)) (round (/ r (- (/ 1.0 (funcall ratio hr 1 1)) 1))) (round (/ r 1.5))) w (- ph0 l r)))
+                ;; One margin given: the other follows from the ratio if there is one, else from the default width.
+                (l (setq r (if hr (round (* l (- (/ 1.0 (funcall ratio hr 1 1)) 1))) (round (* .3 ph0 (if two .4 .5)))) w (- ph0 l r)))
+                (r (setq l (if hr (round (/ r (- (/ 1.0 (funcall ratio hr 1 1)) 1))) (round (* .3 ph0 (if two .4 .5)))) w (- ph0 l r)))
                 (t (unless w (setq w (round (* ph0 (funcall scale "hscale"))))) (setq l (round (* (- ph0 w) (funcall ratio hr (if two 2 1) (if two 3 1)))) r (- ph0 l w))))
           ;; Vertical.
           (cond ((and tp bt) (setq h (- ph tp bt extra))) ((and tp h) (setq bt (- ph tp h extra))) ((and bt h) (setq tp (- ph bt h extra)))
-                (tp (setq bt (round (* tp 1.5)) h (- ph tp bt extra))) (bt (setq tp (round (/ bt 1.5)) h (- ph tp bt extra)))
+                (tp (setq bt (if vr (round (* tp (- (/ 1.0 (funcall ratio vr 2 3)) 1))) (round (* .12 ph))) h (- ph tp bt extra)))
+                (bt (setq tp (if vr (round (/ bt (- (/ 1.0 (funcall ratio vr 2 3)) 1))) (round (* .12 ph))) h (- ph tp bt extra)))
                 (t (unless h (setq h (- (round (* ph (funcall scale "vscale"))) extra))) (setq tp (round (* (- ph h extra) (if (on "centering") .5 (if (on "vcentering") .5 (funcall ratio vr 2 3))))))))
           (setd "textwidth" w) (setd "textheight" h) (setd "oddsidemargin" (- (+ l bind) one)) (setd "evensidemargin" (- (if two r l) one))
           (setd "topmargin" (- tp one (if (or ihf (on "includehead")) 0 (+ hh hs))))))
@@ -188,7 +189,7 @@
       (dolist (k keys)
         (let ((n (car k)) (v (cdr k)))
           (pcase n
-            ("label" (setq label (if num (replace-regexp-in-string "\\\\\\(arabic\\|alph\\|Alph\\|roman\\|Roman\\|fnsymbol\\)\\*" (lambda (m) (concat "\\\\" (substring m 1 -1) "{" ctr "}")) v) v)))
+            ("label" (setq label (if num (replace-regexp-in-string "\\\\\\(arabic\\|alph\\|Alph\\|roman\\|Roman\\|fnsymbol\\) *\\*" (lambda (m) (format "\\%s{%s}" (string-trim (substring m 1 -1)) ctr)) v t t) v)))
             ("nosep" (add "\\topsep\\z@skip\\partopsep\\z@skip\\itemsep\\z@skip\\parsep\\z@skip ")) ("noitemsep" (add "\\itemsep\\z@skip\\parsep\\z@skip "))
             ((or "topsep" "partopsep" "itemsep" "parsep" "rightmargin" "labelsep" "labelwidth" "itemindent" "listparindent") (unless (equal v "*") (add "\\%s\\texit@calc{%s}\\relax " n v)))
             ("leftmargin" (if (string-match-p "\\*" v) (setq star t) (setq star nil) (add "\\leftmargin\\texit@calc{%s}\\relax " v)))
@@ -282,12 +283,12 @@
       (when bg (add "\\def\\texit@lstbg{\\rlap{\\hskip-3pt{%s\\vrule\\@width\\dimexpr\\linewidth+6pt\\relax\\@height\\ht\\strutbox\\@depth\\dp\\strutbox}}}" bg))
       (when (and frame (not (member frame '("none" ""))))
         (let ((all (member frame '("single" "shadowbox" "trBL" "tblr" "tlrb" "trbl"))) (tb (or (member frame '("lines" "topline" "bottomline" "tb")))))
-          (when (or all tb) (add "\\def\\texit@lstframetop{\\hbox{\\hskip\\dimexpr\\@totalleftmargin-3.4pt\\relax\\vrule\\@width\\dimexpr\\linewidth+6.8pt\\relax\\@height.4pt}\\nointerlineskip\\kern3pt}\\def\\texit@lstframebot{\\nointerlineskip\\kern3pt\\hbox{\\hskip\\dimexpr\\@totalleftmargin-3.4pt\\relax\\vrule\\@width\\dimexpr\\linewidth+6.8pt\\relax\\@height.4pt}}"))
+          (when (or all tb) (add "\\def\\texit@lstframetop{\\nointerlineskip\\hbox{\\hskip\\dimexpr\\@totalleftmargin-3.4pt\\relax\\vrule\\@width\\dimexpr\\linewidth+6.8pt\\relax\\@height.4pt}\\nointerlineskip\\kern3pt}\\def\\texit@lstframebot{\\nointerlineskip\\kern3pt\\hbox{\\hskip\\dimexpr\\@totalleftmargin-3.4pt\\relax\\vrule\\@width\\dimexpr\\linewidth+6.8pt\\relax\\@height.4pt}\\prevdepth3.4pt}"))
           (when (or all (member frame '("leftline" "l")))
             (add "\\def\\texit@lstside{\\rlap{\\hskip-3.4pt\\vrule\\@width.4pt\\@height\\ht\\strutbox\\@depth\\dp\\strutbox%s}}\\expandafter\\def\\expandafter\\texit@lstbg\\expandafter{\\texit@lstbg\\texit@lstside}" (if all "\\hskip\\dimexpr\\linewidth+6pt\\relax\\vrule\\@width.4pt" "")))))
       (when cap
         (let ((c (format "\\refstepcounter{lstlisting}%s\\addcontentsline{lol}{lstlisting}{\\numberline{\\thelstlisting}%s}{\\@makecaption{\\lstlistingname~\\thelstlisting}{%s}}" (if lab (format "\\label{%s}" lab) "") cap cap)))
-          (if (string-search "b" pos) (add "\\def\\texit@lstcapbot{%s}" c) (add "\\def\\texit@lstcaptop{%s\\par\\vskip\\abovecaptionskip}" c)))))
+          (if (string-search "b" pos) (add "\\def\\texit@lstcapbot{%s}" c) (add "\\def\\texit@lstcaptop{\\begingroup\\abovecaptionskip\\smallskipamount\\belowcaptionskip\\smallskipamount%s\\par\\endgroup}" c)))))
     (texit--insert-toks (texit--at code))))
 
 (texit-defp "texit@inputverb" (_)
@@ -318,7 +319,7 @@
       (let* ((e (texit--lookup-label (concat "bib@" k))) (v (and e (let ((x (nth 0 e))) (if (stringp x) x (texit--toks-string x))))) (m (and v (string-match "\\`\\(.*?\\) *(\\([^()]*\\))\\(.*\\)\\'" v))) (au (if m (match-string 1 v) (or v "??"))) (yr (if m (match-string 2 v) (or v "??"))) (link (lambda (s) (format "\\texit@reflink{label:bib@%s}{%s}" k s))))
         (unless e (cl-pushnew (concat "bib@" k) texit--undefined-refs :test #'equal))
         (push (pcase kind (?t (if m (format "%s %s%s%s%s" (funcall link au) o yr (if (equal post "") "" (concat ", " post)) c) (format "%s%s%s" o (funcall link au) c))) (?u au) (?y yr) (_ (if (and m (not num)) (funcall link (format "%s, %s" au yr)) (funcall link yr)))) items)))
-    (setq items (mapconcat #'identity (nreverse items) (if (or num (eq kind ?t)) ", " "; ")))
+    (setq items (mapconcat #'identity (nreverse items) (concat (or (texit--macro-string "texit@nbsep") ";") " ")))
     (texit--insert "%s" (if (eq kind ?p) (format "%s%s%s%s%s" o (if (equal pre "") "" (concat pre " ")) items (if (equal post "") "" (concat ", " post)) c) items))))
 
 (texit-defp "texit@hypersetup" (_)
@@ -377,7 +378,7 @@
       (texit--insert "%s" s))))
 (defconst texit--si-units
   (let ((h (make-hash-table :test #'equal)))
-    (cl-loop for (n s) on '("metre" "m" "meter" "m" "gram" "g" "second" "s" "ampere" "A" "kelvin" "K" "mole" "mol" "candela" "cd" "hertz" "Hz" "newton" "N" "pascal" "Pa" "joule" "J" "watt" "W" "coulomb" "C" "volt" "V" "farad" "F" "ohm" "\\Omega" "siemens" "S" "weber" "Wb" "tesla" "T" "henry" "H" "lumen" "lm" "lux" "lx" "becquerel" "Bq" "gray" "Gy" "sievert" "Sv" "radian" "rad" "steradian" "sr" "minute" "min" "hour" "h" "day" "d" "litre" "L" "liter" "L" "tonne" "t" "electronvolt" "eV" "bar" "bar" "percent" "\\%" "bit" "bit" "byte" "B" "decibel" "dB" "bel" "B" "degreeCelsius" "{}^\\circ C" "celsius" "{}^\\circ C" "degree" "{}^\\circ" "arcminute" "{}'" "arcsecond" "{}''" "angstrom" "\\mbox{\\AA}" "hectare" "ha" "dalton" "Da" "barn" "b" "clight" "c" "parsec" "pc" "neper" "Np" "astronomicalunit" "au" "kg" "kg" "km" "km" "cm" "cm" "mm" "mm" "um" "\\mu m" "nm" "nm" "ms" "ms" "us" "\\mu s" "ns" "ns" "GeV" "GeV" "MeV" "MeV" "keV" "keV" "TeV" "TeV" "eV" "eV" "GHz" "GHz" "MHz" "MHz" "kHz" "kHz" "Hz" "Hz") by #'cddr do (puthash n s h)) h))
+    (cl-loop for (n s) on '("metre" "m" "meter" "m" "gram" "g" "second" "s" "ampere" "A" "kelvin" "K" "mole" "mol" "candela" "cd" "hertz" "Hz" "newton" "N" "pascal" "Pa" "joule" "J" "watt" "W" "coulomb" "C" "volt" "V" "farad" "F" "ohm" "\\Omega" "siemens" "S" "weber" "Wb" "tesla" "T" "henry" "H" "lumen" "lm" "lux" "lx" "becquerel" "Bq" "gray" "Gy" "sievert" "Sv" "radian" "rad" "steradian" "sr" "minute" "min" "hour" "h" "day" "d" "litre" "L" "liter" "L" "tonne" "t" "electronvolt" "eV" "bar" "bar" "percent" "\\%" "bit" "bit" "byte" "B" "decibel" "dB" "bel" "B" "degreeCelsius" "{}^\\circ C" "celsius" "{}^\\circ C" "degree" "{}^\\circ" "arcminute" "{}'" "arcsecond" "{}''" "angstrom" "\\mbox{\\AA}" "hectare" "ha" "dalton" "Da" "barn" "b" "clight" "c" "parsec" "pc" "neper" "Np" "astronomicalunit" "au" "m" "m" "s" "s" "g" "g" "A" "A" "K" "K" "mol" "mol" "cd" "cd" "N" "N" "J" "J" "W" "W" "V" "V" "Pa" "Pa" "C" "C" "F" "F" "kN" "kN" "kJ" "kJ" "kW" "kW" "MW" "MW" "mA" "mA" "mV" "mV" "kV" "kV" "kPa" "kPa" "MPa" "MPa" "bar" "bar" "eV" "eV" "meV" "meV" "mol" "mol" "kmol" "kmol" "mmol" "mmol" "mg" "mg" "ug" "\\mu g" "ps" "ps" "fs" "fs" "pm" "pm" "dm" "dm" "l" "l" "L" "L" "ml" "ml" "mL" "mL" "kg" "kg" "km" "km" "cm" "cm" "mm" "mm" "um" "\\mu m" "nm" "nm" "ms" "ms" "us" "\\mu s" "ns" "ns" "GeV" "GeV" "MeV" "MeV" "keV" "keV" "TeV" "TeV" "eV" "eV" "GHz" "GHz" "MHz" "MHz" "kHz" "kHz" "Hz" "Hz") by #'cddr do (puthash n s h)) h))
 (defconst texit--si-prefixes '(("yocto" . "y") ("zepto" . "z") ("atto" . "a") ("femto" . "f") ("pico" . "p") ("nano" . "n") ("micro" . "\\mu ") ("milli" . "m") ("centi" . "c") ("deci" . "d") ("deca" . "da") ("hecto" . "h") ("kilo" . "k") ("mega" . "M") ("giga" . "G") ("tera" . "T") ("peta" . "P") ("exa" . "E") ("kibi" . "Ki") ("mebi" . "Mi") ("gibi" . "Gi") ("tebi" . "Ti")))
 (texit-defp "texit@unit" (_)
   (let ((toks (texit--read-arg)) (out nil) (pre "") (per nil) (pow nil))
