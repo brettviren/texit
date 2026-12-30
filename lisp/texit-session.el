@@ -37,6 +37,7 @@
   beg end rstate nodes journal effect labels toc cites uses errors track depth
   (drop 0)                              ; nodes it removed from the end of the one before
   (shift 0)                             ; to be added to the positions within
+  refined                               ; whether `texit--chunk-refine' was done
   valid final)
 
 (cl-defstruct (texit-session (:constructor texit--make-session))
@@ -58,7 +59,8 @@
   nodes          ; the main vertical list
   errors         ; list of (MESSAGE POSITION FILE FILE-POSITION)
   width height   ; paper size in sp
-  session labels toc)
+  session labels toc
+  chunks owners) ; to find the chunk that something on a page comes from
 
 (defvar texit-debug nil "Non-nil to signal internal errors instead of reporting them.")
 
@@ -145,7 +147,10 @@
   (let ((guard 0))
     (while (and texit--nest (< (cl-incf guard) 1000))
       (if (and (= texit--mode (texit$ HMODE)) (not texit--inner)) (texit--end-graf)
-        (let ((l (texit--pop-nest))) (setq texit--list (append (reverse l) texit--list))))))
+        (let ((l (texit--pop-nest)))
+          ;; Rows and cells of an unfinished alignment cannot be shown.
+          (setq l (cl-remove-if (lambda (n) (and (vectorp n) (or (eq (aref n 0) 13) (and (<= (aref n 0) 1) (not (numberp (aref n 6))))))) l))
+          (setq texit--list (append (reverse l) texit--list))))))
   (when (= texit--mode (texit$ HMODE)) (texit--end-graf)))
 
 ;;;; Running a chunk
@@ -281,7 +286,7 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
                (7 (dolist (i '(1 2 3)) (let ((x (and (< i (length n)) (aref n i)))) (when (consp x) (texit--shift-tree x d)))))
                (3 (texit--shift-tree (aref n 3) d))
                (5 (when (consp (aref n 1)) (texit--shift-tree (aref n 1) d)))
-               (8 (when (memq (aref n 1) '(float mpar)) (let ((b (aref n (1- (length n))))) (when (vectorp b) (texit--shift-tree (aref b 5) d))))))))
+               (8 (let ((b (pcase (aref n 1) ('float (aref n 4)) ('mpar (aref n 2))))) (when (vectorp b) (texit--shift-tree (aref b 5) d)))))))
       (setq l (cdr l)))))
 
 (defun texit--chunk-settle (c)
@@ -296,6 +301,96 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
             (mapcar (lambda (e) (if (numberp (nth 1 e)) (cons (car e) (cons (+ d (nth 1 e)) (cddr e))) e)) (texit-chunk-errors c))
             (texit-chunk-uses c) (mapcar (lambda (u) (append (take 3 u) (list (+ d (nth 3 u))))) (texit-chunk-uses c))
             (texit-chunk-shift c) 0))))
+
+(defconst texit--ligatures '((11 . "ff") (12 . "fi") (13 . "fl") (14 . "ffi") (15 . "ffl") (34 . "''") (92 . "``") (123 . "--") (124 . "---") (16 . "i") (17 . "j"))
+  "What the characters of TeX's text fonts that are not themselves stand for.")
+
+(defconst texit--no-symbol '("frac" "dfrac" "tfrac" "left" "right" "big" "Big" "bigl" "bigr" "Bigl" "Bigr" "text" "mathrm" "mathbf" "mathit" "mathcal" "mathbb" "operatorname" "label" "displaystyle" "quad" "qquad" "limits" "nonumber" "notag")
+  "Commands that do not by themselves show a symbol.")
+
+(defun texit--skip-commands (text cur f)
+  "Non-nil if there is nothing but markup in TEXT between CUR and F."
+  (let ((case-fold-search nil)) 
+    (while (and (< cur f) (progn (setq cur (string-match "[[:alnum:]\\]" text cur)) (and cur (< cur f))))
+      (setq cur (if (and (eq (aref text cur) ?\\) (eq cur (string-match "\\\\\\(?:[a-zA-Z@]+\\|.\\)" text cur))) (match-end 0) (1+ f))))
+    (or (null cur) (<= cur f))))
+
+(defun texit--chunk-refine (c text)
+  "Find out where in TEXT the characters in chunk C come from exactly.
+While typesetting, what is in the arguments of a macro gets the position of
+the macro.  Chunk C must be settled."
+  (unless (texit-chunk-refined c)
+    (setf (texit-chunk-refined c) t)
+    (let ((cells nil) (brk t) (starts nil))
+      ;; Collect the characters: (CELL . BREAK-BEFORE), last first.
+      (cl-labels ((walk (l)
+                    (while l
+                      (let ((n (car l)))
+                        (cond ((integerp n) (when (> (ash n -20) 0) (push (cons l brk) cells) (setq brk nil)))
+                              ((vectorp n)
+                               (pcase (aref n 0)
+                                 ((or 0 1 13) (setq brk t) (when (listp (aref n 5)) (walk (aref n 5))) (setq brk t))
+                                 (10 (setq brk t))
+                                 (7 (let ((x (aref n 1))) (when (consp x) (walk x))) (let ((x (and (> (length n) 3) (aref n 3)))) (when (consp x) (walk x))))
+                                 (3 (setq brk t) (walk (aref n 3)))
+                                 (5 (when (consp (aref n 1)) (walk (aref n 1))))
+                                 (8 (let ((b (pcase (aref n 1) ('float (aref n 4)) ('mpar (aref n 2))))) (when (vectorp b) (setq brk t) (walk (aref b 5)) (setq brk t))))))))
+                      (setq l (cdr l)))))
+        (walk (texit-chunk-nodes c)))
+      (setq cells (vconcat (nreverse cells)))
+      (let ((h (make-hash-table)))
+        (seq-do (lambda (e) (puthash (ash (car (car e)) -20) t h)) cells)
+        (maphash (lambda (k _) (push k starts)) h) (setq starts (vconcat (sort starts #'<))))
+      (let ((i 0) (n (length cells)) (len (length text)) (case-fold-search nil))
+        (while (< i n)
+          (let* ((s (ash (car (car (aref cells i))) -20)) (j (1+ i)))
+            (while (and (< j n) (= s (ash (car (car (aref cells j))) -20))) (setq j (1+ j)))
+            ;; Characters from the text itself are where they say.
+            (when (and (< s len) (or (> (- j i) 1) (memq (aref text s) '(?\\ ?}))))
+              (texit--refine-run cells i j text s
+                                 (let ((a 0) (b (length starts))) ; the next start after S
+                                   (while (< a b) (let ((m (/ (+ a b) 2))) (if (<= (aref starts m) s) (setq a (1+ m)) (setq b m))))
+                                   (min len (if (< a (length starts)) (aref starts a) (max (texit-chunk-end c) (1+ s)))))))
+            (setq i j)))))))
+
+(defun texit--refine-run (cells i j text s e)
+  "Find CELLS I to J, all from the macro at S, in TEXT between S and E."
+  (let ((cur s) (case-fold-search nil))
+    (when (eq (aref text s) ?\\)
+      (string-match "\\\\\\(?:[a-zA-Z@]+\\|.\\|\n\\)" text s) (setq cur (match-end 0))
+      (cond ((equal (match-string 0 text) "\\maketitle")
+             (let ((p (string-search "\\title" text))) (if (and p (< p s)) (setq e s cur (+ p 6)) (setq cur e))))
+            ((equal (match-string 0 text) "\\tableofcontents") (setq cur e))))
+    ;; Some commands leave us at the end of their argument.
+    (when (eq (aref text s) ?})
+      (let ((d 1) (p s))
+        (while (and (> p 0) (> d 0)) (setq p (1- p)) (pcase (aref text p) (?} (setq d (1+ d))) (?{ (setq d (1- d)))))
+        (setq cur p e s)))
+    (while (and (< i j) (< cur e))
+      (let* ((k i) (w "") (lens nil) (done nil))
+        ;; The word that starts here, with the length after each character.
+        (while (and (< k j) (or (= k i) (not (cdr (aref cells k)))))
+          (let* ((code (logand (car (car (aref cells k))) 255)))
+            (setq w (concat w (or (cdr (assq code texit--ligatures)) (string code))) k (1+ k)) (push (length w) lens)))
+        (while (and lens (not done))
+          (let* ((ln (car lens)) (f (string-search (substring w 0 ln) text cur)))
+            (if (and f (<= (+ f ln) e) (or (> ln 3) (texit--skip-commands text cur f)))
+                (let ((q (length (cdr lens))) (at (cons 0 (reverse lens))))
+                  (dotimes (m (1+ q))
+                    (let ((cell (car (aref cells (+ i m))))) (setcar cell (+ (logand (car cell) 1048575) (ash (+ f (nth m at)) 20)))))
+                  (setq cur (+ f ln) i (+ i q 1) done t))
+              (setq lens (cdr lens)))))
+        (unless done
+          (let* ((cell (car (aref cells i))) (code (logand (car cell) 255)) (p cur) found)
+            (if (not (or (< code 32) (string-match-p "\\`\\(?:cm\\(?:sy\\|ex\\|mi\\)\\|ms[ab]m\\|eu\\)" (or (aref (aref texit--fonts (logand (ash (car cell) -8) 4095)) 0) ""))))
+                ;; Something that TeX added, like the number of a section.
+                (setq i k)
+              ;; Perhaps a symbol.
+              (while (and (not found) (setq p (string-match "\\\\\\([a-zA-Z]+\\|.\\)" text p)) (< p e))
+                (if (member (match-string 1 text) texit--no-symbol) (setq p (match-end 0)) (setq found p)))
+              (when (and found (texit--skip-commands text cur found))
+                (setcar cell (+ (logand (car cell) 1048575) (ash found 20))) (setq cur (match-end 0)))
+              (setq i (1+ i)))))))))
 
 (defun texit--common-suffix (a b min)
   "Length of the common suffix of strings A and B, leaving MIN characters of each."
@@ -493,6 +588,9 @@ Return the chunks in order."
       (dolist (e (texit-chunk-toc c)) (push e toc))
       (dolist (k (reverse (texit-chunk-cites c))) (cl-pushnew k cites :test #'equal)))
     (setq texit--labels labels texit--toc (nreverse toc) texit--citations cites)
+    ;; The names of the entries depend only on their order, so that a table of
+    ;; contents changes only when a heading does.
+    (let ((i 0)) (dolist (e texit--toc) (setf (nth 4 e) (format "#toc:%d" (setq i (1+ i))))))
     (setf (texit-session-labels s) labels (texit-session-toc s) texit--toc (texit-session-cites s) cites)
     chunks))
 
@@ -521,10 +619,37 @@ With PREAMBLE, a string, the texts given to it are only the body of a document."
   (texit--make-session :file file :dir (if file (file-name-directory (expand-file-name file)) default-directory)
                        :jobname (if file (file-name-base file) "texit") :preamble preamble :base-pos 0))
 
+(defun texit--doc-owners (doc)
+  "Table from the nodes in the main vertical list of DOC to their chunks."
+  (or (texit-doc-owners doc)
+      (let ((h (make-hash-table :test #'eq)))
+        (dolist (c (texit-doc-chunks doc))
+          (dolist (n (texit-chunk-nodes c))
+            (when (vectorp n)
+              (puthash n c h)
+              (pcase (aref n 0)
+                (3 (dolist (m (aref n 3)) (when (vectorp m) (puthash m c h))))
+                (8 (when (eq (aref n 1) 'float) (puthash (aref n 4) c h)))))))
+        (setf (texit-doc-owners doc) h))))
+
+(defun texit-doc-settle (doc n)
+  "Bring the source positions on page N of DOC up to date.
+Return the chunks that the page is made of."
+  (let ((h (texit--doc-owners doc)) (text (texit-session-text (texit-doc-session doc))) r)
+    (cl-labels ((walk (l depth)
+                  (dolist (m l)
+                    (when (vectorp m)
+                      (let ((c (gethash m h)))
+                        (cond (c (unless (memq c r) (push c r) (texit--chunk-settle c) (texit--chunk-refine c text)))
+                              ((and (<= (aref m 0) 1) (< depth 7)) (walk (aref m 5) (1+ depth)))))))))
+      (let ((b (nth 1 (nth n (texit-doc-pages doc))))) (when b (walk (aref b 5) 0))))
+    r))
+
 (cl-defun texit-session-update (s text &key (passes 4) positions)
   "Typeset TEXT in session S, using what is still right of the text before.
 Return a `texit-doc'.  References are settled in at most PASSES rounds.
-POSITIONS non-nil keeps the source positions in the nodes up to date.
+POSITIONS non-nil brings all source positions in the nodes up to date;
+otherwise use `texit-doc-settle' for the pages where they matter.
 It is safe to quit or throw out of this function; the next call goes on
 from where it was."
   (unless (texit-session-eqtb s)
@@ -549,7 +674,7 @@ from where it was."
                        (setq ok t pages (reverse texit--pages))
                        (setf (texit-session-doc s)
                              (make-texit-doc :pages pages :nodes nodes :width (texit--dimcs "paperwidth") :height (texit--dimcs "paperheight")
-                                             :session s :labels texit--labels :toc texit--toc
+                                             :session s :chunks chunks :labels texit--labels :toc texit--toc
                                              :errors (append (and ab (list (list (format "Page building: %s" ab) 0 nil 0))) (reverse texit--errors)))))
                    (texit--undo-journal texit--journal) (texit--new-epoch)
                    (ignore ok)))
@@ -584,7 +709,10 @@ from where it was."
                          (null (texit-chunk-uses c)) (null (texit-chunk-labels c)))
                 (setf (texit-state-nodes st) (texit-chunk-nodes c))
                 (texit--keep-preamble key st (- (float-time) t0) (texit-chunk-errors c))))))))
-    (while (texit--session-step s len))))
+    (while (texit--session-step s len))
+    ;; At the end there is nothing left to differ from.
+    (unless (texit-session-rest s)
+      (setf (texit-session-synced s) t (texit-session-old s) nil (texit-session-new s) nil))))
 
 (defun texit--box-ink (box)
   "Extent (LEFT TOP RIGHT BOTTOM) in sp of what is visible in BOX."

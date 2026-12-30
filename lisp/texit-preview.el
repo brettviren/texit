@@ -154,12 +154,6 @@
                                                     (and (re-search-forward "^% *!TEX root *= *\\(.*?\\) *$" 1000 t) (match-string-no-properties 1))))))))
     (when m (let ((f (expand-file-name m))) (cl-find-if #'file-readable-p (list (concat f ".tex") f))))))
 
-(defun texit--text-preamble (text)
-  "Part of the document TEXT before its body, or nil."
-  (and (string-match "^[^%\n]*\\\\document\\(?:class\\|style\\)" text)
-       (string-match "^[^%\n]*\\(\\\\begin *{document}\\)" text)
-       (substring text 0 (match-beginning 1))))
-
 (defvar-local texit-preview--preamble-cache nil)
 (defun texit-buffer-preamble ()
   "LaTeX preamble that fragments of the current buffer need."

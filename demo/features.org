@@ -1,0 +1,133 @@
+#+title: Org features in texit
+#+author: The texit demo
+#+options: toc:nil H:3
+#+macro: twice $1 and again $1
+
+Text before the first heading, with *bold*, /italic/, _underlined_, +struck+,
+=verbatim= and ~code & more~. Special characters: 100% of $5, #1, a_b, x^2,
+\alpha, \rightarrow and "quotes" -- dashes --- and dots...
+
+* TODO [#A] Headings can have keywords                                 :tag:
+SCHEDULED: <2026-05-01 Fri>
+:PROPERTIES:
+:CUSTOM_ID: first
+:END:
+
+A paragraph on [2026-05-01 Fri]. A target <<here>> and links: [[here]],
+[[here][to the target]], [[#first]], [[*Lists][the lists]], https://orgmode.org
+and [[https://gnu.org][GNU & friends]]. A {{{twice(macro)}}}.
+
+** COMMENT Not exported
+Nothing of this.
+** Not exported either                                              :noexport:
+Nor this.
+*** Below it
+Or this.
+
+** Lists
+- one
+- two with a second line
+  that belongs to it
+
+  and a second paragraph
+  - nested /item/
+  - another
+- [X] done
+- [ ] not done
+
+1. first
+2. second
+   #+begin_src emacs-lisp
+   (message "in a list")
+   #+end_src
+3. third
+
+- Term one :: its description
+- Term $x$ :: another
+
+*** Deeper
+Text at level three.
+**** Too deep
+This becomes a list item.
+
+* Blocks
+#+begin_quote
+A quotation
+with two lines.
+#+end_quote
+
+#+begin_center
+Centered
+#+end_center
+
+#+begin_verse
+Great clouds overhead
+  Tiny black birds rise and fall
+#+end_verse
+
+#+begin_example
+Fixed   width & special % characters
+#+end_example
+
+: a fixed-width line
+
+#+begin_export latex
+\begin{center}\fbox{Raw \LaTeX}\end{center}
+#+end_export
+
+#+begin_export html
+<b>not here</b>
+#+end_export
+
+#+begin_abstract
+A special block.
+#+end_abstract
+
+#+begin_src python :exports both
+return 6 * 7
+#+end_src
+
+#+RESULTS:
+: 42
+
+#+begin_src python :exports code
+return 1
+#+end_src
+
+#+RESULTS:
+: 1
+
+#+begin_src sh :exports none
+hidden
+#+end_src
+
+Inline src_python{return 1} stays.
+
+-----
+
+# A comment
+* Tables and notes
+#+caption: A table with /markup/.
+#+name: tab:one
+#+attr_latex: :align l|c|r
+| Name    | Value & unit |  x |
+|---------+--------------+----|
+| *alpha* | 1 %          | 10 |
+| beta    | $\beta$      |  2 |
+
+See table [[tab:one]].[fn:a] Another note.[fn:b] An inline one[fn:: right /here/].
+
+| no | caption |
+| a  | b       |
+
+[fn:a] The first note with *bold* text.
+
+[fn:b] The second note,
+on two lines.
+
+* Unnumbered
+:PROPERTIES:
+:UNNUMBERED: t
+:END:
+The end.\\
+Really.

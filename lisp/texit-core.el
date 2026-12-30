@@ -798,9 +798,8 @@ SHORT non-nil means a \\par in it is an error, which ends the argument."
             (dolist (d (cdr pat))
               (push (if d (texit--read-delimited d short) (texit--read-arg short)) args))
             (setq args (nreverse args))))
-        (when track
-          (setq texit--src-beg beg)
-          (when texit--track (puthash beg texit--pos texit--track))))
+        (when texit--src-main (setq texit--src-beg beg))
+        (when (and track texit--track) (puthash beg texit--pos texit--track)))
       (when ok
         (let ((tail texit--toks))
           (dolist (seg body)

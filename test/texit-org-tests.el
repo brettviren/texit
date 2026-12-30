@@ -15,7 +15,7 @@
   (let ((dir (make-temp-file "texit" t)) (org-export-use-babel nil))
     (unwind-protect
         (progn
-          (copy-file (texit-org-tests-demo "paper.org") dir t)
+          (copy-file (texit-org-tests-demo "paper.org") (file-name-as-directory dir) t)
           (with-current-buffer (find-file-noselect (expand-file-name "paper.org" dir))
             (let ((pdf (texit-org-export-to-pdf)) (html (expand-file-name (texit-org-export-to-html))))
               (should (equal pdf (expand-file-name "paper.pdf" dir)))

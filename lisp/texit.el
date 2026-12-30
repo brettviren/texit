@@ -44,6 +44,13 @@ body of a document that starts with it.  The same goes for a TEXT without
       (apply #'texit--svg (texit--box-ops b) (aref b 1) (texit--box-height b) args))))
 
 
+(defun texit--text-preamble (text)
+  "Part of the document TEXT before its body, or nil."
+  (and (string-match "^[^%\n]*\\\\document\\(?:class\\|style\\)" text)
+       (string-match "^[^%\n]*\\(\\\\begin *{document}\\)" text)
+       (substring text 0 (match-beginning 1))))
+
+
 ;;;; Fragments
 
 (cl-defstruct texit-fragment

@@ -11,7 +11,7 @@ if [ -z "$pat" ]; then
     n=$((n+1)); timeout 300 "$E" -Q --batch -L lisp -L test -l "$f" --eval '(ert-run-tests-batch-and-exit t)' </dev/null >"$out/unit$n" 2>&1 & pids="$pids $!"; done
 fi
 if command -v latex >/dev/null; then
-  ls test/cases/"$pat"*.tex | xargs -P "$jobs" -n 6 timeout 300 "$E" -Q --batch -L lisp -L test -l texit-render-tests -f texit-render-tests-batch "$D" >"$out/render" 2>"$out/err" || fail=1
+  ls test/cases/"$pat"*.tex | xargs -P "$jobs" -n 2 timeout 300 "$E" -Q --batch -L lisp -L test -l texit-render-tests -f texit-render-tests-batch "$D" >"$out/render" 2>"$out/err" || fail=1
 else echo "latex is not installed: rendering not compared"; fi
 for p in $pids; do wait "$p" || fail=1; done
 [ -z "$pat" ] && for u in "$out"/unit*; do grep -E '^ *(FAILED|Ran )|^Ran|unexpected|Error' "$u" | sort -u; grep -q '^Ran' "$u" || { echo "did not finish:"; tail -5 "$u"; fail=1; }; done
