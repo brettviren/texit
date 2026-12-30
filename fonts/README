@@ -11,7 +11,7 @@ symbol fonts (line*, lcircle*, lasy*)
     same collection.
 
 rsfs5, rsfs7, rsfs10 (Ralph Smith's Formal Script)
-    Made by Ralph Smith; outlines by Taco Hoekwater.  Not under the OFL: they
-    may be copied and used freely, but the terms are those that CTAN lists for
-    the package `rsfs'.  Delete them if that does not suit you: \mathscr then
-    needs them from an installed TeX.
+    Made by Ralph Smith; outlines by Taco Hoekwater.  These are not part of the
+    OFL collection above and the files do not state their terms.  See
+    https://ctan.org/pkg/rsfs before you redistribute them.  Without them,
+    \mathscr uses the same fonts from an installed TeX.

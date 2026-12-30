@@ -16,7 +16,7 @@
 \def\texit@size#1#2#3{\@setfontsize#1{#2}{#3}}
 % ---------------------------------------------------------------- sizes
 \def\texit@ptsize@x{%
-  \def\@ptsize{0}\def\texit@tw{345}\topskip10\p@\parindent15\p@\footnotesep6.65\p@
+  \def\@ptsize{0}\def\texit@tw{345}\topskip10\p@\parindent15\p@\footnotesep6.65\p@\texit@sk{\skip\footins}942\texit@sk\dblfloatsep{12}22
   \def\texit@bkhs{.25in}\def\texit@bkfs{.35in}\marginparpush5\p@
   \protected\def\normalsize{\texit@size\normalsize\@xpt\@xiipt\texit@dsk{10}25{3}633\let\@listi\@listI}%
   \protected\def\small{\texit@size\small\@ixpt{11}\texit@dsk{8.5}34{2}422\texit@li422{2}11}%
@@ -35,7 +35,7 @@
     \texit@sk\topsep211\parsep\z@\texit@sk\partopsep101\itemsep\topsep}%
   \texit@sk\partopsep211}
 \def\texit@ptsize@xi{%
-  \def\@ptsize{1}\def\texit@tw{360}\topskip11\p@\parindent17\p@\footnotesep7.7\p@
+  \def\@ptsize{1}\def\texit@tw{360}\topskip11\p@\parindent17\p@\footnotesep7.7\p@\texit@sk{\skip\footins}{10}42\texit@sk\dblfloatsep{12}22
   \def\texit@bkhs{.275in}\def\texit@bkfs{.38in}\marginparpush5\p@
   \protected\def\normalsize{\texit@size\normalsize\@xipt{13.6}\texit@dsk{11}36{3}{6.5}{3.5}3\let\@listi\@listI}%
   \protected\def\small{\texit@size\small\@xpt\@xiipt\texit@dsk{10}25{3}633\texit@li622{3}21}%
@@ -54,7 +54,7 @@
     \texit@sk\topsep211\parsep\z@\texit@sk\partopsep101\itemsep\topsep}%
   \texit@sk\partopsep311}
 \def\texit@ptsize@xii{%
-  \def\@ptsize{2}\def\texit@tw{390}\topskip12\p@\parindent17.62482\p@\footnotesep8.4\p@
+  \def\@ptsize{2}\def\texit@tw{390}\topskip12\p@\parindent17.62482\p@\footnotesep8.4\p@\texit@sk{\skip\footins}{10.8}42
   \def\texit@bkhs{.275in}\def\texit@bkfs{30\p@}\marginparpush7\p@
   \texit@sk\floatsep{12}24\texit@sk\intextsep{14}44\texit@sk\dblfloatsep{14}24%
   \protected\def\normalsize{\texit@size\normalsize\@xiipt{14.5}\texit@dsk{12}37{3}{6.5}{3.5}3\let\@listi\@listI}%
@@ -112,7 +112,7 @@
   \normalsize
   \normalbaselineskip\baselineskip
   \texit@sk\smallskipamount311\texit@sk\medskipamount622\texit@sk\bigskipamount{12}44%
-  \if@twocolumn \leftmargini2em \else \leftmargini2.5em \fi
+  \if@twocolumn \leftmargini2em \else \leftmargini2.5em \fi \texit@sk\dbltextfloatsep{20}24\texit@tabsep
   \leftmarginii2.2em \leftmarginiii1.87em \leftmarginiv1.7em
   \if@twocolumn \leftmarginv.5em \leftmarginvi.5em \else \leftmarginv1em \leftmarginvi1em \fi
   \leftmargin\leftmargini \labelsep.5em \labelwidth\leftmargini \advance\labelwidth-\labelsep

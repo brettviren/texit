@@ -1,0 +1,67 @@
+#+title: Oscillators, plain and forced
+#+author: A. Student
+#+date: 1 May 2026
+#+options: toc:t
+#+latex_header: \newcommand{\avg}[1]{\left\langle #1 \right\rangle}
+#+latex_header: \usepackage{tikz}
+
+* Introduction
+A mass $m$ on a spring of stiffness $k$ moves with angular frequency
+\(\omega_0 = \sqrt{k/m}\). This note derives the response to a *periodic* force,
+defines the /quality factor/ and checks both numerically.[fn:1] See section
+[[#sec-forced]] for the result.
+
+- The free oscillator keeps its energy.
+- A damped one loses \Delta{}E per period:
+  1. slowly if $Q \gg 1$,
+  2. at once if $Q < 1/2$.
+- Terms :: words that need a definition.
+
+[fn:1] With =python=, listed in the last section.
+
+* The forced oscillator
+:PROPERTIES:
+:CUSTOM_ID: sec-forced
+:END:
+The equation of motion is
+
+\begin{equation}
+\label{eq:motion}
+\ddot{x} + \frac{\omega_0}{Q}\,\dot{x} + \omega_0^2 x = \frac{F_0}{m}\cos\omega t .
+\end{equation}
+
+Trying $x = \mathrm{Re}\, A e^{i\omega t}$ in \eqref{eq:motion} gives
+
+\begin{align}
+A &= \frac{F_0/m}{\omega_0^2 - \omega^2 + i\omega\omega_0/Q}, \label{eq:amp}\\
+\avg{P} &= \tfrac12 F_0\,\omega\,\lvert A\rvert \sin\delta .
+\end{align}
+
+** Numbers
+#+caption: Amplitude at resonance.
+#+name: tab:amp
+| $Q$ | $\lvert A\rvert / A_0$ | width |
+|-----+------------------------+-------|
+|   1 |                   1.15 |  1.00 |
+|  10 |                  10.01 |  0.10 |
+| 100 |                 100.00 |  0.01 |
+
+Table [[tab:amp]] shows the peak growing with $Q$.
+
+** A picture
+\begin{tikzpicture}
+\draw[->] (0,0) -- (4,0) node[right] {$\omega$};
+\draw[->] (0,0) -- (0,2) node[above] {$|A|$};
+\draw[thick,blue] (0,0.4) .. controls (1.4,0.5) and (1.6,1.8) .. (2,1.8) .. controls (2.4,1.8) and (2.6,0.3) .. (4,0.1);
+\end{tikzpicture}
+
+* Program
+#+begin_src python
+def amplitude(w, w0=1.0, q=10.0):
+    """Relative amplitude at frequency w."""
+    return w0**2 / abs(w0**2 - w**2 + 1j * w * w0 / q)
+#+end_src
+
+#+begin_quote
+All models are wrong, but some are useful.
+#+end_quote

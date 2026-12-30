@@ -478,6 +478,7 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
   (pcase (car u)
     ('toc (texit--toc-value (nth 1 u)))
     ('cites texit--citations)
+    ('float (texit--float-here (nth 1 u)))
     (n (nth (nth 1 u) (gethash n texit--labels)))))
 
 (defun texit--toc-value (file)

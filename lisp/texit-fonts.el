@@ -529,7 +529,7 @@ font units (1000 per em)."
      (o o)
      (t
       (let* ((name (aref font 0))
-             (b (expand-file-name (concat "fonts/" name ".pfb") texit-directory))
+             (b (expand-file-name (concat "fonts/" (pcase name ("lcircle10" "lcircle1") ("lcirclew10" "lcirclew") (_ name)) ".pfb") texit-directory))
              (r (if (file-readable-p b)
                     (let ((t1 (texit--load-t1 b))) (list t1 (aref t1 1) nil nil))
                   (let* ((e (texit--map-entry name))

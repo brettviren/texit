@@ -87,12 +87,14 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                (and (< n max) (<= (cl-reduce #'+ (mapcar (lambda (x) (texit--box-height (aref x 4))) (cons f (if (eq frac 'bot) bot top))))
                                   (* height (texit--macro-number (if (eq frac 'bot) "bottomfraction" "topfraction") .7))))))
          (place (f)
+           (setcar (aref f 5) "")
            (let* ((fh (texit--box-height (aref f 4))) (ty (aref f 2))
                   (blocked (cl-find ty texit--pb-deferred :key (lambda (x) (aref x 2)) :test #'equal)))
              (cond
               ((equal ty "texit@span") (push (aref f 4) texit--pb-span)
                (setq goal (- goal fh) height (- height fh)))
               ((and (not blocked) (texit--float-ok-p f "h") (<= (+ h d fh (aref intextsep 0)) goal) (or boxes (not top)))
+               (setcar (aref f 5) "h")
                (when (and boxes prev) (try-break 0 nil))
                (dolist (n (list (texit--glue-node intextsep) (aref f 4) (texit--penalty-node 0) (texit--glue-node intextsep)))
                  (unless (and (not boxes) (= (aref n 0) 10))
@@ -137,7 +139,7 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
       (if fp
           (progn
             (setq texit--pb-deferred (cl-set-difference texit--pb-deferred fp) texit--pb-held notes)
-            (setq texit--pb-deferred (sort texit--pb-deferred (lambda (a b) (< (aref a 5) (aref b 5)))))
+            (setq texit--pb-deferred (sort texit--pb-deferred (lambda (a b) (< (aref a 6) (aref b 6)))))
             (list (append (list (texit--glue-node (texit--glue-reg "@fptop")))
                           (cdr (cl-loop for f in fp append (list (texit--glue-node (texit--glue-reg "@fpsep")) (aref f 4))))
                           (list (texit--glue-node (texit--glue-reg "@fpbot"))))))
@@ -196,6 +198,13 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                                                                 (cdr (cl-loop for f in take append (list (texit--glue-node (texit--glue-reg "@fpsep")) (aref f 4))))
                                                                 (list (texit--glue-node (texit--glue-reg "@fpbot"))))) texit--pb-rest nil nil)
                                     boxes t done t)))))
+                    ('cleardouble
+                     ;; At the top of an even page: leave it empty.
+                     (setq skip t)
+                     (when (and (not (or boxes top bot page)) (cl-evenp (texit--counter "page")))
+                       (setq skip 'done)
+                       (pop texit--pb-rest)
+                       (setq texit--pb-rest (cons (texit--hpack nil) (cons (texit--whatsit 'clearpage) texit--pb-rest)))))
                     ('page (if (or boxes top bot page) nil
                              (let ((cols (texit--columns)))
                                (texit--exec-toks (aref n 2)) (setq skip t)

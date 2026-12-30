@@ -180,7 +180,7 @@
 \def\addpenalty#1{\ifvmode\if@minipage\else\if@nobreak\else\ifdim\lastskip=\z@\penalty#1\relax\else\@tempskipb\lastskip\vskip-\lastskip\penalty#1\vskip\@tempskipb\fi\fi\fi\fi}
 \def\addvspace#1{\ifvmode\if@minipage\else\ifdim\lastskip=\z@\vskip#1\relax\else\@tempskipb#1\relax\@xaddvskip\fi\fi\fi}
 \def\@xaddvskip{\ifdim\lastskip<\@tempskipb\vskip-\lastskip\vskip\@tempskipb\else\ifdim\@tempskipb<\z@\ifdim\lastskip<\z@\else\advance\@tempskipb\lastskip\vskip-\lastskip\vskip\@tempskipb\fi\fi\fi}
-\newskip\footnotesep@ \protected\def\pagebreak{\@testopt\@pagebreak4}
+\newcount\texit@nfloat \newskip\footnotesep@ \protected\def\pagebreak{\@testopt\@pagebreak4}
 \def\@pagebreak[#1]{\ifvmode\penalty-\@getpen{#1}\else\@bsphack\vadjust{\penalty-\@getpen{#1}}\@esphack\fi}
 \protected\def\nopagebreak{\@testopt\@nopagebreak4} \def\@nopagebreak[#1]{\ifvmode\penalty\@getpen{#1}\else\@bsphack\vadjust{\penalty\@getpen{#1}}\@esphack\fi}
 \def\@getpen#1{\ifcase#1 \z@\or\@lowpenalty\or\@medpenalty\or\@highpenalty\else\@M\fi}
@@ -188,7 +188,7 @@
 \protected\def\nolinebreak{\@testopt\@nolinebreak4} \def\@nolinebreak[#1]{\ifvmode\else\@tempskipa\lastskip\unskip\penalty\@getpen{#1}\ifdim\@tempskipa>\z@\hskip\@tempskipa\ignorespaces\fi\fi}
 \newskip\@savsk \newcount\@savsf \def\@bsphack{\relax\ifhmode\@savsk\lastskip\@savsf\spacefactor\fi}
 \def\@esphack{\relax\ifhmode\spacefactor\@savsf\ifdim\@savsk>\z@\nobreak\hskip\z@skip\ignorespaces\fi\fi}
-\def\@vbsphack{\@bsphack} \def\@Esphack{\@esphack}
+\def\@vbsphack{\@bsphack} \def\@Esphack{\relax\ifhmode\spacefactor\@savsf\ifdim\@savsk>\z@\nobreak\hskip\z@skip\global\@ignoretrue\ignorespaces\fi\fi}
 \protected\def\newline{\@normalcr\relax} \protected\def\@normalcr{\@ifstar{\@xnewline@star}{\@xnewline}}
 \def\@xnewline@star{\vadjust{\penalty\@M}\@xnewline} \def\@xnewline{\@ifnextchar[\@newlineopt\@gnewline}
 \def\@newlineopt[#1]{\@gnewline@{\vskip \texit@calc{#1}}}
@@ -206,8 +206,7 @@
 \protected\def\LaTeX{L\kern-.36em{\setbox\z@\hbox{T}\vbox to\ht\z@{\hbox{\texit@scriptfont A}\vss}}\kern-.15em\TeX}
 \protected\def\LaTeXe{\mbox{\LaTeX\kern.15em2$_{\textstyle\varepsilon}$}}
 \def\texit@scriptfont{\fontsize\texit@sfsize\texit@sfsize\selectfont}
-\def\texit@sfsize{\ifdim\f@size pt<9.5pt 6\else\ifdim\f@size pt<11.5pt 7\else\ifdim\f@size pt<13pt 8\else\ifdim\f@size pt<16pt 10\else\ifdim\f@size pt<19pt 12\else 14.4\fi\fi\fi\fi\fi}
-\let\sf@size\texit@sfsize \def\ssf@size{5} \def\check@mathfonts{}
+\let\sf@size\texit@sfsize \def\check@mathfonts{}
 \protected\def\textsuperscript#1{\@textsuperscript{#1}} \protected\def\@textsuperscript#1{{\ensuremath{^{\mbox{\texit@scriptfont #1}}}}}
 \protected\def\textsubscript#1{{\ensuremath{_{\mbox{\texit@scriptfont #1}}}}}
 \let\@textsubscript\textsubscript
@@ -336,10 +335,10 @@
 \def\DeclareTextFontCommand#1#2{\protected\def#1{\texit@textfont{#2}}}
 \def\texit@textfont#1{\ifmmode\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\texit@mathtextfont{#1}}{\leavevmode\texit@grab{#1}}}
 \def\texit@mathtextfont#1#2{\nfss@text{#1#2}} \def\nfss@text#1{{\mbox{#1}}}
-\def\texit@grab#1{\@ifnextchar\bgroup{\texit@grabii{#1}}{\texit@grabi{#1}}} \def\texit@grabi#1#2{{#1\check@icl#2\check@icr}}
+\def\texit@grab#1{\@ifnextchar\bgroup{\texit@grabii{#1}}{\texit@grabi{#1}}} \def\texit@grabi#1#2{{#1\check@icl#2\aftergroup\texit@aftericorr}}
 \def\texit@grabii#1{\bgroup\aftergroup\texit@aftericorr\def\texit@incmd{#1}\afterassignment\texit@grabiii\let\@let@token= }
-\def\texit@grabiii{\begingroup\aftergroup\relax\endgroup\texit@incmd}
-\def\texit@aftericorr{} \def\check@icl{} \def\check@icr{\/}
+\def\texit@grabiii{\begingroup\aftergroup\relax\endgroup\texit@incmd\texit@maybeic}
+\let\texit@aftericorr\texit@maybeic \let\check@icl\texit@maybeic \def\check@icr{\aftergroup\texit@maybeic} \let\maybe@ic\texit@maybeic \let\nocorr\relax
 \DeclareTextFontCommand{\textrm}{\rmfamily} \DeclareTextFontCommand{\textsf}{\sffamily} \DeclareTextFontCommand{\texttt}{\ttfamily} \DeclareTextFontCommand{\textbf}{\bfseries} \DeclareTextFontCommand{\textmd}{\mdseries} \DeclareTextFontCommand{\textit}{\itshape} \DeclareTextFontCommand{\textsl}{\slshape} \DeclareTextFontCommand{\textsc}{\scshape} \DeclareTextFontCommand{\textup}{\upshape} \DeclareTextFontCommand{\textnormal}{\normalfont} \DeclareTextFontCommand{\emph}{\em} \DeclareTextFontCommand{\textulc}{\upshape} \DeclareTextFontCommand{\textsw}{\itshape}
 \protected\def\useosf{} \protected\def\oldstylenums#1{\ensuremath{\mathnormal{#1}}}
 \def\DeclareOldFontCommand#1#2#3{\protected\def#1{\relax\ifmmode#3\else#2\fi}}
@@ -594,7 +593,7 @@
 \newbox\texit@tbline \newbox\texit@tbfield
 \newcount\texit@tbcur \newcount\texit@tbmar \newcount\texit@tbnext \newcount\texit@tbhigh \newcount\texit@tbpush
 \newif\iftexit@tbright
-\newdimen\tabbingsep \tabbingsep\labelsep
+\newdimen\tabbingsep \def\texit@tabsep{\labelsep.5em\tabbingsep\labelsep}
 \def\texit@tbpos#1{\csname texit@tb@\number#1\endcsname}
 \def\texit@tbdef#1#2{\expandafter\xdef\csname texit@tb@\number#1\endcsname{\the\dimexpr#2\relax}}
 \def\texit@tbstart{\global\setbox\texit@tbfield\hbox\bgroup\color@begingroup}
@@ -635,8 +634,8 @@
 \def\bottomfraction{.3} \def\textfraction{.2} \def\floatpagefraction{.5}
 \def\dbltopfraction{.7} \def\dblfloatpagefraction{.5} \newbox\@outputbox \newbox\@tempfoot
 \columnsep=10pt \@fptop=0pt plus1fil \@fpsep=8pt plus2fil \@fpbot=0pt plus1fil \newinsert\footins \skip\footins=9pt plus4pt minus2pt \count\footins=1000 \dimen\footins=8in \floatsep=12pt plus2pt minus2pt \textfloatsep=20pt plus2pt minus4pt \intextsep=12pt plus2pt minus2pt \def\footnoterule{\kern-3\p@\hrule\@width.4\columnwidth\kern2.6\p@} \footnotesep=6.65pt \newinsert\texit@marginins
-\protected\def\newpage{\if@noskipsec\ifx\@nodocument\relax\leavevmode\global\@noskipsecfalse\fi\fi\par\vfil\penalty-\@M}
-\protected\def\clearpage{\par\texit@pagebreak} \protected\def\cleardoublepage{\clearpage}
+\protected\def\newpage{\if@noskipsec\ifx\@nodocument\relax\leavevmode\global\@noskipsecfalse\fi\fi\if@inlabel\leavevmode\global\@inlabelfalse\fi\if@nobreak\@nobreakfalse\everypar{}\fi\par\texit@nodepth\vfil\penalty-\@M}\def\texit@nodepth{\ifvmode\ifdim\prevdepth>\z@\vskip-\ifdim\prevdepth>\maxdepth\maxdepth\else\prevdepth\fi\fi\fi}
+\protected\def\clearpage{\if@inlabel\leavevmode\global\@inlabelfalse\fi\if@nobreak\@nobreakfalse\everypar{}\fi\par\texit@nodepth\texit@pagebreak\prevdepth\z@} \protected\def\cleardoublepage{\clearpage\if@twoside\texit@cleardouble\fi}
 \def\enlargethispage{\@ifstar\texit@enlarge\texit@enlarge} \def\texit@enlarge#1{\@bsphack\ifvmode\texit@pagewhatsit{\texit@addheight{#1}}\else\vadjust{\texit@pagewhatsit{\texit@addheight{#1}}}\fi\@esphack}
 \let\texit@addheight\@gobble \let\supereject\newpage \let\eject\newpage \let\bye\relax
 \protected\def\pagestyle#1{\@ifundefined{ps@#1}{}{\texit@pagewhatsit{\csname ps@#1\endcsname}\csname ps@#1\endcsname}}
@@ -652,11 +651,11 @@
 \def\texit@pagenumset#1{\texit@pagewhatsit{\global\c@page#1\relax}}
 \def\onecolumn{\clearpage\hsize\textwidth\columnwidth\textwidth\linewidth\hsize\@twocolumnfalse\texit@pagewhatsit{\def\texit@columns{1}}}
 \protected\def\twocolumn{\clearpage\global\columnwidth\textwidth\global\advance\columnwidth-\columnsep\global\divide\columnwidth\tw@\global\hsize\columnwidth\global\linewidth\columnwidth\global\@twocolumntrue\texit@pagewhatsit{\def\texit@columns{2}}\@ifnextchar[\@topnewpage\relax}
-\long\def\@topnewpage[#1]{\setbox\@tempboxa\vbox{\hsize\textwidth\linewidth\textwidth\@parboxrestore\col@number\@ne#1\vskip-\dbltextfloatsep}\texit@float{texit@span}{t}{\@tempboxa}}
+\long\def\@topnewpage[#1]{\setbox\@tempboxa\vbox{\hsize\textwidth\linewidth\textwidth\@parboxrestore\col@number\@ne#1}\texit@float{texit@span}{t}{\@tempboxa}}
 \def\texit@columns{1} \newcount\col@number \col@number\@ne \newskip\dummyskip
 \def\@float#1{\@ifnextchar[{\@xfloat{#1}}{\edef\reserved@a{\noexpand\@xfloat{#1}[\csname fps@#1\endcsname]}\reserved@a}}
 \def\@dblfloat#1{\@float{#1}} \def\@xfloat#1[#2]{\@bsphack\def\@captype{#1}\edef\texit@fps{#2}\setbox\@tempboxa\vbox\bgroup\color@begingroup\hsize\columnwidth\@parboxrestore\@floatboxreset}
-\def\@floatboxreset{\reset@font\normalsize\@setminipage} \def\end@float{\par\vskip\z@skip\color@endgroup\egroup\expandafter\texit@float\expandafter{\@captype}{\texit@fps}{\@tempboxa}\@esphack}
+\def\@floatboxreset{\reset@font\normalsize\@setminipage} \def\end@float{\par\vskip\z@skip\color@endgroup\egroup\expandafter\texit@float\expandafter{\@captype}{\texit@fps}{\@tempboxa}\ifvmode\if@nobreak\texit@ifhere{\texit@fps}\@nobreakfalse\fi\fi\fi\@Esphack}
 \let\end@dblfloat\end@float \def\suppressfloats{\@testopt\@gobbleopt{}}
 \def\@gobbleopt[#1]{} \let\@endfloatbox\relax
 \newskip\abovecaptionskip \newskip\belowcaptionskip \abovecaptionskip=10pt \def\caption{\ifx\@captype\@undefined\@latex@error{\caption outside float}{}\def\@captype{figure}\fi\refstepcounter\@captype\@dblarg{\@caption\@captype}}

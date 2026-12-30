@@ -380,6 +380,26 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
                   ((< pt 13) '(8 6)) ((< pt 16) '(10 7)) ((< pt 19) '(12 10)) ((< pt 22) '(14.4 12)) (t '(20.74 17.28)))))
     (if u (list (nth 2 u) (nth 3 u)) (mapcar (lambda (x) (round (* 65536 x))) r))))
 
+(texit-defp "texit@maybeic" (_)
+  ;; Italic correction at the border of a font command, unless the font here
+  ;; is slanted or a comma or period follows.
+  (when (and (= texit--mode (texit$ HMODE)) (<= (texit--font-param (texit--eq CURFONT) 1) 0))
+    (let* ((tk (texit--next)) (m (and (>= tk 0) (texit--meaning (if (>= tk (texit$ NOX)) (- tk (texit$ NOX)) tk)))) (saved nil))
+      (when (>= tk 0) (texit--unread tk))
+      (unless (or (eql m (texit--tok 12 ?,)) (eql m (texit--tok 12 ?.)) (eql m (texit--tok 2 ?})) (eql m (texit--val (texit--tok 2 ?}))))
+        (while (let ((n (car texit--list))) (and (vectorp n) (< (length saved) 2) (memq (aref n 0) '(10 12))))
+          (push (pop texit--list) saved))
+        (let ((n (car texit--list)))
+          (when (integerp n)
+            (let ((ic (aref (aref (texit--char-font n) 5) (logand n 255))))
+              (unless (eql ic 0) (push (texit--kern-node ic) texit--list)))))
+        (dolist (n saved) (push n texit--list))))))
+(texit-defx "texit@sfsize" (_)
+  (setq texit--toks (texit--str-toks (texit--dimen-string-pt (car (texit--script-sizes (or (texit--u U-SIZE) 655360)))) texit--toks)))
+(texit-defx "ssf@size" (_)
+  (setq texit--toks (texit--str-toks (texit--dimen-string-pt (nth 1 (texit--script-sizes (or (texit--u U-SIZE) 655360)))) texit--toks)))
+(defun texit--dimen-string-pt (sp) (string-remove-suffix "pt" (texit--dimen-string sp)))
+
 (defun texit--setup-math-fonts ()
   "Make the math families fit the current font size and math version."
   (let* ((size (texit--u U-SIZE)) (ver (texit--u U-VERSION)) (key (cons size ver)))
@@ -1264,15 +1284,26 @@ sets the style of its parts in the text property `texit-style'.")
   ;; A command executed when the page is assembled.
   (texit--tail-append (texit--whatsit 'page (texit--read-arg))))
 (texit-defp "texit@pagebreak" (_) (texit--tail-append (texit--whatsit 'clearpage)))
+(texit-defp "texit@cleardouble" (_) (texit--tail-append (texit--whatsit 'cleardouble)))
 (texit-defp "texit@float" (_)
   ;; \texit@float{type}{placement}{box register}
   (let* ((ty (texit--arg-string)) (pl (texit--arg-string)) (n (texit--eval-with (texit--toks-string (texit--read-arg)) #'texit--scan-int)) (b (texit--eq BOX n)))
     (when b
       (setq texit--has-migrating t)
       (texit--rawset (+ (texit$ BOX) n) nil)
-      (let ((w (texit--whatsit 'float ty pl b)))
+      (let* ((i (texit--cs-index "texit@nfloat")) (reg (texit--val (aref texit--eqtb i))) (e (list nil nil)) (w (texit--whatsit 'float ty pl b e)))
+        (texit--gset (+ (texit$ COUNT) reg) (1+ (texit--eq COUNT reg)))
+        (puthash (format "@float:%d" (texit--eq COUNT reg)) e texit--labels-new)
         (if (= texit--mode (texit$ HMODE)) (texit--tail-append (vector (texit$ N-ADJUST) (list w)))
           (texit--tail-append w))))))
+(defun texit--float-here (n)
+  "Non-nil unless float number N was put somewhere else than in the text."
+  (not (equal "" (car (gethash (format "@float:%d" n) texit--labels)))))
+(texit-defif "texit@ifhere" ()
+  ;; \texit@ifhere{placement}: is the float just made put here?
+  (let ((h (string-search "h" (texit--arg-string))) (n (texit--eq COUNT (texit--val (aref texit--eqtb (texit--cs-index "texit@nfloat"))))))
+    (when h
+      (let ((v (texit--float-here n))) (push (list 'float n v texit--src-beg) texit--refs-used) v))))
 (texit-defp "texit@addpackage" (_) (texit--gset (texit$ U-PKGS) (cons (texit--arg-string) (texit--u U-PKGS))))
 (texit-defif "texit@ifpackage" () (member (texit--arg-string) (texit--u U-PKGS)))
 (texit-defif "ifTeXiT" () t)

@@ -52,6 +52,7 @@
 (defvar texit--mathml-toks nil)
 (defvar texit--mathml-variant nil)
 (defvar texit--mathml-tag nil)
+(defvar texit--mathml-number nil "Function giving the number for a row with source TOKENS, or nil.")
 
 (defun texit--mathml-tokenize (s)
   (let ((i 0) (n (length s)) r)
@@ -140,22 +141,26 @@
 
 (defun texit--mathml-table (toks cls)
   "MathML table for TOKS, the body of an environment of class CLS."
-  (let ((texit--mathml-toks toks) rows row cell (d 0) (tag nil))
+  (let* ((texit--mathml-toks toks) rows row cell (d 0) (tag nil) (lab nil)
+         (numf (and (memq cls '(align gather)) texit--mathml-number)) (texit--mathml-number nil)
+         (number (lambda () (cond ((eq tag 'none) nil) (numf (funcall numf tag lab)) (t tag)))))
     (while texit--mathml-toks
       (let ((x (pop texit--mathml-toks)))
         (cond ((and (= d 0) (equal x "&")) (push (nreverse cell) row) (setq cell nil))
-              ((and (= d 0) (member x '("\\\\" "\\cr"))) (texit--mathml-opt-arg) (push (nreverse cell) row) (push (cons tag (nreverse row)) rows) (setq row nil cell nil tag nil))
-              ((and (= d 0) (member x '("\\hline" "\\nonumber" "\\notag"))))
-              ((and (= d 0) (equal x "\\label")) (texit--mathml-raw-arg))
+              ((and (= d 0) (member x '("\\\\" "\\cr"))) (texit--mathml-opt-arg) (push (nreverse cell) row) (push (cons (funcall number) (nreverse row)) rows) (setq row nil cell nil tag nil lab nil))
+              ((and (= d 0) (equal x "\\hline")))
+              ((and (= d 0) (member x '("\\nonumber" "\\notag"))) (setq tag 'none))
+              ((and (= d 0) (equal x "\\label")) (setq lab (texit--mathml-text-arg)))
               ((and (= d 0) (equal x "\\tag")) (setq tag (texit--mathml-text-arg)))
               (t (cond ((member x '("{" "\\begin" "\\left")) (setq d (1+ d))) ((member x '("}" "\\right")) (setq d (1- d))) ((equal x "\\end") (setq d (1- d))))
                  (push x cell)))))
-    (when (or row (cl-some (lambda (x) (not (string-match-p "\\`[ \n\t]\\'" x))) cell)) (push (nreverse cell) row) (push (cons tag (nreverse row)) rows))
+    (when (or row (cl-some (lambda (x) (not (string-match-p "\\`[ \n\t]\\'" x))) cell)) (push (nreverse cell) row) (push (cons (funcall number) (nreverse row)) rows))
     (format "<mtable%s>%s</mtable>"
             (pcase cls ('align " displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em 2em\" rowspacing=\"0.3em\"") ('cases " columnalign=\"left left\"") ('gather " displaystyle=\"true\"") (_ ""))
-            (mapconcat (lambda (r) (let ((i -1)) (format "<mtr%s>%s</mtr>" (if (car r) (format " data-tag=\"%s\"" (texit--mathml-esc (car r))) "")
+            (mapconcat (lambda (r) (let ((i -1)) (format "<mtr>%s%s</mtr>"
                                                          (mapconcat (lambda (c) (setq i (1+ i)) (format "<mtd%s>%s</mtd>" (pcase cls ('align (if (cl-evenp i) " style=\"text-align:right;padding-right:0\"" " style=\"text-align:left;padding-left:0\"")) ('cases " style=\"text-align:left\"") (_ ""))
-                                                                                                        (texit--mathml-of (if (and (eq cls 'align) (cl-oddp i)) (append '("{" "}") c) c)))) (cdr r) ""))))
+                                                                                                        (texit--mathml-of (if (and (eq cls 'align) (cl-oddp i)) (append '("{" "}") c) c)))) (cdr r) "")
+                                                         (if (car r) (format "<mtd style=\"text-align:right;padding-left:3em\"><mtext>(%s)</mtext></mtd>" (texit--mathml-esc (car r))) ""))))
                        (nreverse rows) ""))))
 
 (defun texit--mathml-env (name)
@@ -229,16 +234,26 @@
                 nil)
             (format "<mtext>%s</mtext>" (texit--mathml-esc x))))))))
 
-(defun texit-mathml (text &optional session display)
+(cl-defun texit-mathml (text &optional session display &key number)
   "Convert the LaTeX formula TEXT, with or without its delimiters, to MathML.
-SESSION supplies the document's macros.  DISPLAY makes it a displayed formula."
-  (let* ((s (string-trim text)) (texit--mathml-tag nil)
-         (display (or display (string-match-p "\\`\\(?:\\\\\\[\\|\\$\\$\\|\\\\begin{\\)" s)))
+SESSION supplies the document's macros.  DISPLAY makes it a displayed formula.
+NUMBER is called with the argument of \\tag and that of \\label, each nil if
+there is none, for every equation that LaTeX numbers; it returns the number."
+  (let* ((s (string-trim text)) (texit--mathml-tag nil) (lab nil)
+         (env (and (string-match "\\`\\\\begin{\\([a-z]+\\)\\(\\*?\\)}" s) (cons (match-string 1 s) (equal (match-string 2 s) "*"))))
+         (display (or display env (string-match-p "\\`\\(?:\\\\\\[\\|\\$\\$\\)" s)))
          (s (cond ((string-match "\\`\\(?:\\\\[[(]\\|\\$\\$?\\)\\(\\(?:.\\|\n\\)*?\\)\\(?:\\\\[])]\\|\\$\\$?\\)\\'" s) (match-string 1 s)) (t s)))
+         (rows (member (car env) '("align" "flalign" "alignat" "gather" "eqnarray")))
+         (texit--mathml-number (and number rows (not (cdr env)) number))
          (max-lisp-eval-depth (max 4000 max-lisp-eval-depth))
-         (body (let ((texit--mathml-toks (texit--mathml-tokenize s)) (texit--eqtb (and session (texit-session-eqtb session)))) (texit--mathml-row (texit--mathml-list nil)))))
-    (format "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"%s>%s</math>" (if display " display=\"block\"" "")
-            (if texit--mathml-tag (format "<mtable><mlabeledtr><mtd><mtext>(%s)</mtext></mtd><mtd>%s</mtd></mlabeledtr></mtable>" (texit--mathml-esc texit--mathml-tag) body) body))))
+         (body (let ((texit--mathml-toks (texit--mathml-tokenize s)) (texit--eqtb (and session (texit-session-eqtb session)))) (texit--mathml-row (texit--mathml-list nil))))
+         (tag (cond ((and number env (not (cdr env)) (member (car env) '("equation" "multline")))
+                     (when (string-match "\\\\label *{\\([^}]*\\)}" text) (setq lab (match-string 1 text)))
+                     (funcall number texit--mathml-tag lab))
+                    ((not rows) texit--mathml-tag)))
+         (math (format "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"%s>%s</math>" (if display " display=\"block\"" "") body)))
+    (if (null tag) math
+      (format "<div class=\"texit-equation\" style=\"display:flex;align-items:center\"><div style=\"flex:1\">%s</div><div>(%s)</div></div>" math (texit--mathml-esc tag)))))
 
 (provide 'texit-mathml)
 ;;; texit-mathml.el ends here

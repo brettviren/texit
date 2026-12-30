@@ -1368,7 +1368,9 @@ Return a vector [WIDTH STRETCH STRETCH-ORDER SHRINK SHRINK-ORDER]."
 (texit-defx "fontname" (_tok)
   (let* ((f (texit--scan-font)) (font (aref texit--fonts f)))
     (setq texit--toks
-          (texit--str-toks (format "%s" (aref font 0)) texit--toks))))
+          (texit--str-toks (let ((ds (aref font 8)) (size (aref font 1)))
+                             (if (and ds (/= ds size)) (format "%s at %s" (aref font 0) (texit--dimen-string size)) (aref font 0)))
+                           texit--toks))))
 (texit-defx "eTeXrevision" (_tok) (setq texit--toks (texit--str-toks ".6" texit--toks)))
 (texit-defx "pdftexrevision" (_tok) (setq texit--toks (texit--str-toks "26" texit--toks)))
 (texit-defx "pdftexbanner" (_tok) (setq texit--toks (texit--str-toks "texit" texit--toks)))

@@ -1,0 +1,92 @@
+% Intended LaTeX compiler: pdflatex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\newcommand{\avg}[1]{\left\langle #1 \right\rangle}
+\usepackage{graphicx}
+\author{A. Student}
+\date{1 May 2026}
+\title{Oscillators, plain and forced}
+\hypersetup{
+ pdfauthor={A. Student},
+ pdftitle={Oscillators, plain and forced},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={},
+ pdflang={English}}
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{Introduction}
+\label{sec:org0ce862a}
+A mass \(m\) on a spring of stiffness \(k\) moves with angular frequency
+\(\omega_0 = \sqrt{k/m}\). This note derives the response to a \textbf{periodic} force,
+defines the \emph{quality factor} and checks both numerically.\footnote{With \texttt{python}, listed in the last section.} See section
+\ref{sec:org7597f54} for the result.
+
+\begin{itemize}
+\item The free oscillator keeps its energy.
+\item A damped one loses \(\Delta\)E per period:
+\begin{enumerate}
+\item slowly if \(Q \gg 1\),
+\item at once if \(Q < 1/2\).
+\end{enumerate}
+\item[{Terms}] words that need a definition.
+\end{itemize}
+\section{The forced oscillator}
+\label{sec:org7597f54}
+The equation of motion is
+
+\begin{equation}
+\label{eq:motion}
+\ddot{x} + \frac{\omega_0}{Q}\,\dot{x} + \omega_0^2 x = \frac{F_0}{m}\cos\omega t .
+\end{equation}
+
+Trying \(x = \mathrm{Re}\, A e^{i\omega t}\) in \eqref{eq:motion} gives
+
+\begin{align}
+A &= \frac{F_0/m}{\omega_0^2 - \omega^2 + i\omega\omega_0/Q}, \label{eq:amp}\\
+\avg{P} &= \tfrac12 F_0\,\omega\,\lvert A\rvert \sin\delta .
+\end{align}
+\subsection{Numbers}
+\label{sec:orgb33fbd3}
+\begin{table}[htbp]
+\caption{\label{tab:orgbf185f6}Amplitude at resonance.}
+\centering
+\begin{tabular}{rrr}
+\(Q\) & \(\lvert A\rvert / A_0\) & width\\
+\hline
+1 & 1.15 & 1.00\\
+10 & 10.01 & 0.10\\
+100 & 100.00 & 0.01\\
+\end{tabular}
+\end{table}
+
+Table \ref{tab:orgbf185f6} shows the peak growing with \(Q\).
+\subsection{A picture}
+\label{sec:org332828d}
+\rule{3cm}{3cm}
+\section{Program}
+\label{sec:org30d61c6}
+\begin{verbatim}
+def amplitude(w, w0=1.0, q=10.0):
+    """Relative amplitude at frequency w."""
+    return w0**2 / abs(w0**2 - w**2 + 1j * w * w0 / q)
+\end{verbatim}
+
+\begin{quote}
+All models are wrong, but some are useful.
+\end{quote}
+\end{document}
