@@ -318,6 +318,8 @@
 \let\nopagecolor\relax \def\selectcolormodel#1{} \def\definecolorset{\@testopt\texit@dcs{}}
 \def\texit@dcs[#1]#2#3#4#5{} \def\colorseriesstep{} \def\rowcolors{\@ifstar\texit@rowcolors\texit@rowcolors}
 \def\texit@rowcolors#1#2#3{} \def\blendcolors#1{} \def\XC@edef#1#2{\edef#1{#2}}
+\def\XC@sdef#1#2{\edef#1{#2}\@onelevel@sanitize#1} \def\XC@tgt@mod#1{#1} \newif\ifconvertcolorsD \newif\ifconvertcolorsU \def\XC@mod@cmyk{cmyk} \def\XC@mod@rgb{rgb} \def\XC@mod@gray{gray}
+\@onelevel@sanitize\XC@mod@cmyk \@onelevel@sanitize\XC@mod@rgb \@onelevel@sanitize\XC@mod@gray
 \protected\def\colorbox{\@ifnextchar[{\texit@cboxo}{\texit@cbox\relax}}
 \def\texit@cboxo[#1]#2{\texit@cboxx{[#1]{#2}}} \def\texit@cbox#1#2{\texit@cboxx{{#2}}}
 \def\texit@cboxx#1#2{\leavevmode{\fboxrule\z@\setbox\@tempboxa\hbox{\kern\fboxsep{#2}\kern\fboxsep}\texit@bgbox{#1}}}

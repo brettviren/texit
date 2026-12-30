@@ -210,8 +210,8 @@
             ;; Collect the C0/C1 pairs of the exponential pieces in order.
             (while (string-match "/C0\\s-*\\[\\([^]]*\\)\\]\\s-*/C1\\s-*\\[\\([^]]*\\)\\]" f i)
               (setq i (match-end 0))
-              (push (cons (mapcar #'string-to-number (split-string (match-string 1 f)))
-                          (mapcar #'string-to-number (split-string (match-string 2 f)))) c0s))
+              (let ((a (match-string 1 f)) (b (match-string 2 f)))
+                (push (cons (mapcar #'string-to-number (split-string a)) (mapcar #'string-to-number (split-string b))) c0s)))
             (setq c0s (nreverse c0s))
             (let ((edges (append (list d0) bounds (list d1))))
               (cl-loop for (a b) in (mapcar (lambda (c) (list (car c) (cdr c))) c0s)

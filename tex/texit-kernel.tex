@@ -765,7 +765,7 @@
 \def\@clsextension{cls} \def\@pkgextension{sty}
 \def\@ptionlist#1{\@ifundefined{opt@#1}\@empty{\csname opt@#1\endcsname}}
 \let\@declaredoptions\@empty \def\DeclareOption{\@ifstar\@defdefault@ds\@declareoption}
-\long\def\@declareoption#1#2{\edef\@declaredoptions{\@declaredoptions,#1}\expandafter\def\csname ds@#1\endcsname{#2}}
+\long\def\@declareoption#1#2{\edef\@declaredoptions{\@declaredoptions,#1}\toks@{#2}\expandafter\edef\csname ds@#1\endcsname{\the\toks@}}
 \long\def\@defdefault@ds#1{\def\default@ds{#1}} \let\default@ds\@empty \def\OptionNotUsed{}
 \def\ProcessOptions{\@ifstar\texit@procopts\texit@procopts} \def\texit@procopts{\edef\@curroptions{\@ptionlist{\@currname.\@currext}}\ifx\@currext\@pkgextension\@for\CurrentOption:=\@classoptionslist\do{\expandafter\in@\expandafter{\expandafter,\CurrentOption,}{,\@declaredoptions,}\edef\reserved@a{\noexpand\in@{,\CurrentOption,}{,\@declaredoptions,}}\reserved@a\ifin@\@ifundefined{ds@\CurrentOption}{}{\csname ds@\CurrentOption\endcsname}\fi}\fi\@for\CurrentOption:=\@curroptions\do{\ifx\CurrentOption\@empty\else\@ifundefined{ds@\CurrentOption}\default@ds{\csname ds@\CurrentOption\endcsname}\fi}\@for\reserved@b:=\@declaredoptions\do{\ifx\reserved@b\@empty\else\expandafter\let\csname ds@\reserved@b\endcsname\@undefined\fi}\let\@declaredoptions\@empty\let\default@ds\@empty\let\CurrentOption\@empty}
 \def\@options{\ProcessOptions} \def\ExecuteOptions#1{\@for\CurrentOption:=#1\do{\csname ds@\CurrentOption\endcsname}}

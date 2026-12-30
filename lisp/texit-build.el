@@ -1382,9 +1382,10 @@ Return the first token that is not a plain character or space, with
 (defvar texit--streams-out (make-vector 256 nil))
 
 (texit-defp "immediate" (_)
-  (let ((tok (texit--get-x)))
-    (let ((texit--immediate t)) (when (and (>= tok 0) (>= texit--m (texit$ CS))) (texit--execute tok texit--m)))
-    (when (< texit--m (texit$ CS)) (when (>= tok 0) (texit--unread tok)))))
+  (let* ((tok (texit--get-x)) (m texit--m) (texit--immediate t))
+    (cond ((< tok 0))
+          ((>= m (texit$ CS)) (texit--execute tok m))
+          (t (texit--unread tok)))))
 
 (defun texit--write-out (n toks)
   "Write expanded TOKS to stream N."

@@ -849,6 +849,15 @@ SHORT non-nil means a \\par in it is an error, which ends the argument."
     (setq texit--toks (append toks (cons (texit--tok 2 ?}) saved)))
     (texit--scan-expanded)))
 
+(defvar texit--keep-params nil
+  "Non-nil makes `texit--scan-expanded' mark # from \\the and \\unexpanded.
+Such characters are not parameters of the macro being defined.")
+
+(defsubst texit--quote-params (toks)
+  "Mark the parameter characters in TOKS if `texit--keep-params' says so."
+  (if (not texit--keep-params) toks
+    (mapcar (lambda (tk) (if (= (ash tk -21) 6) (+ tk (texit$ NOX)) tk)) toks)))
+
 (defun texit--scan-expanded ()
   "Read up to an unmatched right brace, expanding, as in \\edef."
   (let ((depth 1) r tok m)
@@ -867,10 +876,10 @@ SHORT non-nil means a \\par in it is an error, which ends the argument."
           (let ((id (- m (texit$ K-XPRIM))))
             (cond
              ((eq id texit--id-the)
-              (setq r (nconc (nreverse (texit--the)) r)))
+              (setq r (nconc (nreverse (texit--quote-params (texit--the))) r)))
              ((eq id texit--id-unexpanded)
               (texit--need-lbrace)
-              (setq r (nconc (nreverse (texit--scan-balanced)) r)))
+              (setq r (nconc (nreverse (texit--quote-params (texit--scan-balanced))) r)))
              ((eq id texit--id-noexpand)
               (setq tok (texit--next-plain))
               (when (>= tok 0) (push tok r)))
@@ -1311,7 +1320,8 @@ Return a vector [WIDTH STRETCH STRETCH-ORDER SHRINK SHRINK-ORDER]."
 
 (texit-defx "detokenize" (_tok)
   (texit--need-lbrace)
-  (let ((s (texit--toks-string (texit--scan-balanced))))
+  ;; Parameter characters are doubled, as everywhere TeX shows tokens.
+  (let ((s (texit--toks-string (cl-loop for tk in (texit--scan-balanced) collect tk when (= (ash tk -21) 6) collect tk))))
     (setq texit--toks (texit--str-toks s texit--toks))))
 
 (texit-defx "expanded" (_tok)
@@ -1727,9 +1737,10 @@ Return (NARGS PATTERN . EXTRA) where EXTRA is a brace to append to the body."
                 (t (push tk r))))
         (nreverse r))
     ;; \edef: expand, then interpret parameter characters.
-    (let ((in (texit--scan-expanded)) r tk)
+    (let ((in (let ((texit--keep-params t)) (texit--scan-expanded))) r tk)
       (while in
         (setq tk (pop in))
+        (if (>= tk (texit$ NOX)) (push (- tk (texit$ NOX)) r)
         (if (and (< tk (texit$ CS)) (= (ash tk -21) 6) (> nargs 0))
             (let ((d (pop in)))
               (cond ((null d) (push tk r))
@@ -1739,7 +1750,7 @@ Return (NARGS PATTERN . EXTRA) where EXTRA is a brace to append to the body."
           (if (and (< tk (texit$ CS)) (= (ash tk -21) 6)
                    in (< (car in) (texit$ CS)) (= (ash (car in) -21) 6))
               (progn (pop in) (push tk r))
-            (push tk r))))
+            (push tk r)))))
       (nreverse r))))
 
 (defun texit--after-assignment ()
@@ -1840,7 +1851,7 @@ Return (NARGS PATTERN . EXTRA) where EXTRA is a brace to append to the body."
 (defmacro texit--defshorthand (name kind region)
   `(texit-defp ,name (_)
      (let ((i (texit--scan-definable)) (g texit--global))
-       (texit--let i (texit$ RELAX))
+       (texit--set i (texit$ RELAX)) ; so that the number may end in the new name
        (texit--scan-optional-equals)
        (let ((n ,(if region '(texit--scan-reg) '(texit--scan-int))))
          (setq texit--global g)
@@ -2088,7 +2099,8 @@ Return (NARGS PATTERN . EXTRA) where EXTRA is a brace to append to the body."
 
 (texit-defx "scantokens" (_tok)
   (texit--need-lbrace)
-  (let ((s (texit--toks-string (texit--scan-balanced))))
+  ;; Parameter characters are doubled, as everywhere TeX shows tokens.
+  (let ((s (texit--toks-string (cl-loop for tk in (texit--scan-balanced) collect tk when (= (ash tk -21) 6) collect tk))))
     (texit--open-source (concat s "\n"))
     (setq texit--src-on-end (copy-sequence (texit-p "everyeof")))))
 

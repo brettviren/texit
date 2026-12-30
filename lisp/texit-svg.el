@@ -91,11 +91,20 @@ fills the background.  LINKS non-nil makes hyperlinks active."
                   (sub (let ((texit--ops nil) (texit--gs (texit--with (texit--with texit--gs0 1 (nth 2 c)) 2 (nth 2 c)))
                              (texit--gs-stack nil) (texit--opath nil))
                          (texit--literal (or (nth 1 o) "") 0.0 0.0) (nreverse texit--ops))))
-             (push (format "<pattern id=\"%s\" patternUnits=\"userSpaceOnUse\" x=\"%s\" y=\"%s\" width=\"%s\" height=\"%s\" patternTransform=\"translate(%s %s)\">%s</pattern>"
-                           id (texit--f100 (* k (nth 0 bb))) (texit--f100 (- (* k (nth 3 bb))))
+             (push (format "<pattern id=\"%s\" patternUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"%s\" height=\"%s\" patternTransform=\"translate(%s %s)\"><g transform=\"translate(%s %s)\">%s</g></pattern>"
+                           id
                            (texit--f100 (* k xs)) (texit--f100 (* k ys))
-                           (texit--f100 (* k (or (nth 4 mt) 0))) (texit--f100 (- (* k (or (nth 5 mt) 0))))
-                           (mapconcat (lambda (op) (if (eq (aref op 0) 'path) (path-elt op t) "")) sub ""))
+                           (texit--f100 (* k (+ (or (nth 4 mt) 0) (nth 0 bb)))) (texit--f100 (- (* k (+ (or (nth 5 mt) 0) (nth 3 bb)))))
+                           (texit--f100 (- (* k (nth 0 bb)))) (texit--f100 (* k (nth 3 bb)))
+                           ;; The cell may be larger than the step: repeat it so that the overlaps show.
+                           (let ((cell (mapconcat (lambda (op) (if (eq (aref op 0) 'path) (path-elt op t) "")) sub ""))
+                                 (nx (min 8 (max 1 (ceiling (- (nth 2 bb) (nth 0 bb) 0.01) xs))))
+                                 (ny (min 8 (max 1 (ceiling (- (nth 3 bb) (nth 1 bb) 0.01) ys)))))
+                             (cl-loop for i below nx concat
+                                      (cl-loop for j below ny concat
+                                               (if (= 0 i j) cell
+                                                 (format "<g transform=\"translate(%s %s)\">%s</g>"
+                                                         (texit--f100 (- (* i k xs))) (texit--f100 (- (* j k ys))) cell))))))
                    defs)
              (push (cons c (format "url(#%s)" id)) pats)
              (format "url(#%s)" id)))
