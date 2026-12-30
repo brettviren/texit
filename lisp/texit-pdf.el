@@ -337,7 +337,7 @@ Formats other than PNG need one of the usual conversion programs."
             (setq page-objs (nreverse page-objs))
             (dolist (l links)
               (cl-destructuring-bind (id uri x0 y0 x1 y1) l
-                (let ((d (gethash uri dests)))
+                (let ((d (gethash (texit-link-target doc uri) dests)))
                   (obj id (format "<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[%s %s %s %s]%s>>" (texit--pn x0) (texit--pn y1) (texit--pn x1) (texit--pn y0)
                                   (cond (d (format "/Dest[%d 0 R/XYZ 0 %s null]" (nth (1- (car d)) page-objs) (texit--pn (+ 12 (cdr d))))) ((string-prefix-p "#" uri) "")
                                         (t (format "/A<</S/URI/URI%s>>" (texit--pdf-escape (append (encode-coding-string uri 'utf-8) nil))))))))))
@@ -369,6 +369,13 @@ Formats other than PNG need one of the usual conversion programs."
         (funcall obj id (format "<</Type/Font/Subtype/Type1/BaseFont/%s/FirstChar %d/LastChar %d/Widths[%s]/FontDescriptor %d 0 R/Encoding<</Type/Encoding/Differences[%s]>>>>" base (or a 0) (or z 0)
                                 (if a (cl-loop for c from a to z concat (concat (if (aref used c) (texit--pn (/ (* 1000.0 (or (aref (aref f 2) c) 0)) size)) "0") " ")) "0") fd
                                 (mapconcat (lambda (c) (format "%d/%s" c (aref enc c))) codes " ")))))))
+
+(defun texit-link-target (doc uri)
+  "The destination that the link URI in DOC leads to."
+  (if (string-match "\\`#tocn:\\([^:]*\\):\\([0-9]+\\)\\'" uri)
+      (let ((f (match-string 1 uri)) (n (string-to-number (match-string 2 uri))))
+        (nth 4 (nth n (cl-remove-if-not (lambda (e) (equal (car e) f)) (texit-doc-toc doc)))))
+    uri))
 
 (defun texit--pdf-outline (doc dests page-objs new obj)
   "Write bookmarks for the contents of DOC; return the object number or nil."

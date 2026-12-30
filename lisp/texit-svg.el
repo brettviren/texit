@@ -213,9 +213,11 @@ fills the background.  LINKS non-nil makes hyperlinks active."
                 (mapconcat #'identity (nreverse body) "")
                 "</svg>")))))
 
-(defun texit--displayable-image (path _page)
-  "Return a file for PATH that SVG can embed."
-  path)
+(declare-function texit--raster-image "texit-pdf")
+(defun texit--displayable-image (path page)
+  "Return a file for PATH, or its PAGE, that SVG can embed."
+  (if (member (downcase (or (file-name-extension path) "")) '("png" "jpg" "jpeg" "gif")) path
+    (or (texit--raster-image path page) path)))
 
 (provide 'texit-svg)
 ;;; texit-svg.el ends here

@@ -631,7 +631,7 @@
 \def\texit@nbbib#1{\texit@bibhead\list{}{\labelwidth\z@\leftmargin\bibhang\itemindent-\bibhang\itemsep\bibsep\parsep\z@
   \usecounter{enumiv}\let\p@enumiv\@empty\def\theenumiv{\@arabic\c@enumiv}}\sloppy\clubpenalty4000 \@clubpenalty\clubpenalty\widowpenalty4000 \sfcode`\.\@m}
 \def\texit@nblbibitem[#1]#2{\item[]\protected@edef\@currentlabel{#1}\texit@labeltype{bib}\texit@setlabel{bib@#2}\ignorespaces} \let\bibfont\relax \let\bibpreamble\relax \def\texit@nbt{\@testopt\texit@nbta{}}
-\def\texit@nbta[#1]{\@testopt{\texit@nbtb{#1}}{}} \def\texit@nbtb#1[#2]#3{\texit@natcite t{#1}{#2}{#3}}
+\def\texit@nbta[#1]{\@ifnextchar[{\texit@nbtb{#1}}{\texit@nbtb{}[#1]}} \def\texit@nbtb#1[#2]#3{\texit@natcite t{#1}{#2}{#3}}
 \def\texit@nbp{\@testopt\texit@nbpa{}} \def\texit@nbpa[#1]{\@ifnextchar[{\texit@nbpb{#1}}{\texit@nbpb{}[#1]}}
 \def\texit@nbpb#1[#2]#3{\texit@natcite p{#1}{#2}{#3}} \def\citealt#1{\texit@natcite a{}{}{#1}}
 \def\citealp#1{\texit@natcite a{}{}{#1}} \def\citeauthor{\@ifstar\texit@cau\texit@cau}

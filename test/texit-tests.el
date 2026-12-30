@@ -73,5 +73,25 @@
           (let ((p (texit-export-file tex 'png))) (should (= 2 (length p))) (should (eq 'png (image-type-from-file-header (car p))))))
       (delete-directory dir t))))
 
+;; The .bbl files in bib/ were made by BibTeX.
+(defun texit-tests-bibitems (s)
+  (mapcar (lambda (x) (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "%\n *" "" x))))
+          (cdr (split-string (replace-regexp-in-string "\\\\end{thebibliography}[^z-a]*" "" s) "\\\\bibitem"))))
+(ert-deftest texit-bibliography-styles ()
+  (let ((dir (expand-file-name "bib/" texit-tests-directory)))
+    (dolist (style '("plain" "unsrt" "alpha" "abbrv" "plainnat" "unsrtnat" "abbrvnat"))
+      (let* ((out nil) (keep (lambda (r) (setq out r))))
+        (advice-add 'texit--make-bbl :filter-return keep)
+        (unwind-protect
+            (texit-typeset (format "\\documentclass{article}%s\\begin{document}\\cite{lam} \\cite{knuth81,texbook} \\cite{th,tr,mi,ic,knuth81b,ma}\\bibliographystyle{%s}\\bibliography{works}\\end{document}"
+                                   (if (string-suffix-p "nat" style) "\\usepackage{natbib}" "") style)
+                           :file (expand-file-name "bib-test.tex" dir))
+          (advice-remove 'texit--make-bbl keep))
+        (should (equal (texit-tests-bibitems out) (texit-tests-bibitems (texit--file-text (expand-file-name (concat style ".bbl") dir)))))))))
+
+(ert-deftest texit-mathml ()
+  (dolist (x '(("$x^2_i$" . "<msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup>") ("\\(a \\over b\\)" . "<mfrac><mi>a</mi><mi>b</mi></mfrac>") ("$12.5$" . "<mn>12.5</mn>")))
+    (should (string-search (cdr x) (texit-mathml (car x))))))
+
 (provide 'texit-tests)
 ;;; texit-tests.el ends here

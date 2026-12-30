@@ -318,7 +318,7 @@
       (cl-pushnew k texit--citations :test #'equal)
       (let* ((e (texit--lookup-label (concat "bib@" k))) (v (and e (let ((x (nth 0 e))) (if (stringp x) x (texit--toks-string x))))) (m (and v (string-match "\\`\\(.*?\\) *(\\([^()]*\\))\\(.*\\)\\'" v))) (au (if m (match-string 1 v) (or v "??"))) (yr (if m (match-string 2 v) (or v "??"))) (link (lambda (s) (format "\\texit@reflink{label:bib@%s}{%s}" k s))))
         (unless e (cl-pushnew (concat "bib@" k) texit--undefined-refs :test #'equal))
-        (push (pcase kind (?t (if m (format "%s %s%s%s%s" (funcall link au) o yr (if (equal post "") "" (concat ", " post)) c) (format "%s%s%s" o (funcall link au) c))) (?u au) (?y yr) (_ (if (and m (not num)) (funcall link (format "%s, %s" au yr)) (funcall link yr)))) items)))
+        (push (pcase kind (?t (if m (format "%s %s%s%s%s%s" (funcall link au) o (if (equal pre "") "" (concat pre " ")) yr (if (or (equal post "") (not (eq k (car (last keys))))) "" (concat ", " post)) c) (format "%s%s%s" o (funcall link au) c))) (?u au) (?y yr) (_ (if (and m (not num)) (funcall link (format "%s, %s" au yr)) (funcall link yr)))) items)))
     (setq items (mapconcat #'identity (nreverse items) (concat (or (texit--macro-string "texit@nbsep") ";") " ")))
     (texit--insert "%s" (if (eq kind ?p) (format "%s%s%s%s%s" o (if (equal pre "") "" (concat pre " ")) items (if (equal post "") "" (concat ", " post)) c) items))))
 

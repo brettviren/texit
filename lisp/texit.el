@@ -24,6 +24,8 @@
 (require 'texit-svg)
 (require 'texit-pdf)
 (require 'texit-png)
+(require 'texit-mathml)
+(require 'texit-bib)
 
 (cl-defun texit-typeset (text &key file (passes 4) preamble)
   "Typeset the LaTeX document TEXT and return a `texit-doc'.
@@ -151,7 +153,8 @@ names get -1, -2 and so on.  Return the list of files written."
                     (texit-png-write (texit-doc-session doc) (nth 1 p) f))))))
 
 (defun texit-batch ()
-  "Typeset the files on the command line: emacs --batch -l texit -f texit-batch [--format=FORMAT] FILES."
+  "Typeset the files named on the command line.
+Use: emacs --batch -l texit -f texit-batch [--format=pdf|svg|png] FILES."
   (let ((format 'pdf) (bad nil))
     (dolist (a command-line-args-left)
       (if (string-match "\\`--format=\\(.*\\)" a) (setq format (intern (match-string 1 a)))

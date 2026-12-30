@@ -363,7 +363,8 @@
     ('write (when texit--write-whatsits (texit--write-out (aref n 2) (aref n 3))))
     ('link (setq texit--link (list (aref n 2) x y)))
     ('endlink (texit--end-link x (- y (aref box 2)) (+ (aref box 2) (aref box 3)) nil))
-    ('dest (push (vector 'dest (aref n 2) x (- y (aref box 2))) texit--ops))
+    ('tocpage (push (vector 'dest (nth 4 (aref n 2)) x (max 0 (- (if (= (aref box 0) 1) y (- y (aref box 2))) (* 20 65536)))) texit--ops))
+    ('dest (push (vector 'dest (aref n 2) x (if (= (aref box 0) 1) y (- y (aref box 2)))) texit--ops))
     ('special nil)
     (_ (when texit--whatsit-function (funcall texit--whatsit-function n x y)))))
 

@@ -1,0 +1,57 @@
+\begin{thebibliography}{9}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Lamport et~al.(1994)Lamport, van~der Berg, and Sartre]{lam}
+Leslie Lamport, Jan van~der Berg, and Jean-Paul Sartre.
+\newblock A document preparation system: Notes on {LaTeX}.
+\newblock In A.~Smith and B.~Jones, editors, \emph{Proceedings of the ACM},
+  pages 12--20, New York, 1994. ACM.
+
+\bibitem[Knuth and Plass(1981{\natexlab{a}})]{knuth81}
+Donald~E. Knuth and Michael~F. Plass.
+\newblock Breaking paragraphs into lines.
+\newblock \emph{Software: Practice and Experience}, 11\penalty0 (11):\penalty0
+  1119--1184, November 1981{\natexlab{a}}.
+
+\bibitem[Knuth(1984)]{texbook}
+Donald~Ervin Knuth.
+\newblock \emph{The {\TeX}book}.
+\newblock Addison-Wesley, Reading, Massachusetts, second edition, 1984.
+
+\bibitem[G{\"o}del(1931)]{th}
+Kurt G{\"o}del.
+\newblock \emph{On Formally Undecidable}.
+\newblock PhD thesis, University of Vienna, 1931.
+
+\bibitem[Doe et~al.(2001)]{tr}
+Alice Doe et~al.
+\newblock Widgets of the world.
+\newblock Technical Report~42, CERN, 2001.
+\newblock Unpublished data.
+
+\bibitem[Roe(2010)]{mi}
+Bob Roe.
+\newblock A web page.
+\newblock Online, 2010.
+\newblock URL \url{http://example.org/x_y}.
+
+\bibitem[Coe(1999)]{ic}
+C.~Coe.
+\newblock The chapter.
+\newblock In D.~Dee, editor, \emph{Big Book}, chapter~3, page~5. Springer,
+  1999.
+
+\bibitem[Knuth and Plass(1981{\natexlab{b}})]{knuth81b}
+Donald~E. Knuth and Michael~F. Plass.
+\newblock Another paper.
+\newblock \emph{Foo}, 2, 1981{\natexlab{b}}.
+
+\bibitem[GNU(2020)]{ma}
+\emph{The Manual}.
+\newblock GNU, 2020.
+
+\end{thebibliography}

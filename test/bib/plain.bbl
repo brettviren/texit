@@ -1,0 +1,50 @@
+\begin{thebibliography}{1}
+
+\bibitem{ic}
+C.~Coe.
+\newblock The chapter.
+\newblock In D.~Dee, editor, {\em Big Book}, chapter~3, page~5. Springer, 1999.
+
+\bibitem{tr}
+Alice Doe et~al.
+\newblock Widgets of the world.
+\newblock Technical Report~42, CERN, 2001.
+\newblock Unpublished data.
+
+\bibitem{ma}
+GNU.
+\newblock {\em The Manual}, 2020.
+
+\bibitem{th}
+Kurt G{\"o}del.
+\newblock {\em On Formally Undecidable}.
+\newblock PhD thesis, University of Vienna, 1931.
+
+\bibitem{knuth81b}
+Donald~E. Knuth and Michael~F. Plass.
+\newblock Another paper.
+\newblock {\em Foo}, 2, 1981.
+
+\bibitem{knuth81}
+Donald~E. Knuth and Michael~F. Plass.
+\newblock Breaking paragraphs into lines.
+\newblock {\em Software: Practice and Experience}, 11(11):1119--1184, November
+  1981.
+
+\bibitem{texbook}
+Donald~Ervin Knuth.
+\newblock {\em The {\TeX}book}.
+\newblock Addison-Wesley, Reading, Massachusetts, second edition, 1984.
+
+\bibitem{lam}
+Leslie Lamport, Jan van~der Berg, and Jean-Paul Sartre.
+\newblock A document preparation system: Notes on {LaTeX}.
+\newblock In A.~Smith and B.~Jones, editors, {\em Proceedings of the ACM},
+  pages 12--20, New York, 1994. ACM.
+
+\bibitem{mi}
+Bob Roe.
+\newblock A web page.
+\newblock Online, 2010.
+
+\end{thebibliography}
