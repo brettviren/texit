@@ -13,6 +13,20 @@ buffers without running `latex`, `dvipng` or any other program.
 
 Needs Emacs 29.1 or later, with SVG for display. It was developed with 31.1.
 
+## Screenshots
+
+Popup editing window of math in WYSIWYG mode:
+
+![WYSIWYG editing of math mode](docs/texit-screenshot-math.png)
+
+Popup editing window of TikZ in WYSIWYG mode:
+
+![WYSIWYG editing of TikZ mode](docs/texit-screenshot-tikz.png)
+
+Side-by-side mode with org source and inline latex preview fragments:
+
+![Side-by-side mode](docs/texit-screenshot-sbys.png)
+
 ## Try it
 
     make
@@ -95,6 +109,10 @@ listings, algorithm, natbib, siunitx, subcaption, soul and csquotes, T1 fonts an
 Latin Modern. The others are a few symbols and one page break. Usually spacing is
 off by a point or so; listings and cleveref differ more. Org source blocks are not run while a buffer
 is shown typeset; their last results are shown.
+
+## Inspiration 
+
+This work was inspired by [texfont](https://theblazehen.github.io/texfont/) and of course all the org and latex related support that Emacs has provided since time immemorial. 
 
 ## Licence
 

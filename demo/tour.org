@@ -52,7 +52,7 @@ TikZ is read from your TeX distribution, if there is one.
 \draw[->] (-0.2,0) -- (6.6,0) node[right] {$x$};
 \draw[->] (0,-1.2) -- (0,1.3) node[above] {$y$};
 \draw[thick,blue] plot[domain=0:6.28,samples=60] (\x,{sin(\x r)}) node[above right] {$\sin x$};
-\draw[thick,red] plot[domain=0:6.28,samples=60] (\x,{cos(\x r)}) node[above] {$\cos x$};
+\draw[thick,red] plot[domain=0:6.28,samples=60] (\x,{2*cos(2*\x r)}) node[above] {$\cos x$};
 \end{tikzpicture}
 
 * More to open
