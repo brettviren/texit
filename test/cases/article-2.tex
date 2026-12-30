@@ -1,0 +1,57 @@
+% known to differ
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\begin{document}
+\section{Aligned displays}
+Some text before an aligned display, which has several columns:
+\begin{align}
+a &= b + c \label{eq:a}\\
+  &= d + e + f \nonumber\\
+x^2 + y^2 &= z^2
+\end{align}
+and starred
+\begin{align*}
+f(x) &= \int_0^x g(t)\,dt & h(x) &= \sum_{i=0}^n x^i\\
+\alpha &= \beta & \gamma &= \delta
+\end{align*}
+Gather it all:
+\begin{gather}
+x = 1\\ y+z = 2
+\end{gather}
+Then a split:
+\begin{equation}
+\begin{split}
+A &= B + C\\
+  &= D
+\end{split}
+\end{equation}
+Cases and matrices:
+\[
+|x| = \begin{cases} x & \text{if } x \ge 0\\ -x & \text{otherwise}\end{cases}
+\qquad
+M = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}
+\quad \begin{bmatrix} a & b & c\\ d & e & f\end{bmatrix}
+\]
+Inline $\binom{n}{k}$, $\dfrac{a}{b}$, $\mathbb{R}^n$, $\mathcal{L}$, $\mathfrak{g}$, $a \equiv b \pmod{p}$, $\lim_{x\to\infty} f(x)$ and $\hat{x}+\bar{y}+\vec{v}$, and $\boldsymbol{\beta}$ and $\overline{AB}$, $\sqrt[3]{x+1}$.
+\begin{theorem}[Pythagoras]
+For a right triangle, $a^2+b^2=c^2$ holds.
+\end{theorem}
+\begin{proof}
+Obvious from the picture.
+\end{proof}
+\begin{lemma} There is a lemma too. \end{lemma}
+\begin{definition} A definition is upright. \end{definition}
+\begin{multline}
+a+b+c+d+e+f+g+h+i+j+k+l+m\\
++n+o+p+q\\
++r+s+t+u+v+w+x+y+z
+\end{multline}
+Text \eqref{eq:a} after. $\left\{\frac{\partial f}{\partial x}\right\}$, $\operatorname{tr} A$, $\overset{!}{=}$, $A\xrightarrow{f}B$, $\big(\Big(\bigg(\Bigg($.
+\begin{equation*}
+\oint_C \mathbf{F}\cdot d\mathbf{r} = \iint_S (\nabla\times\mathbf{F})\cdot d\mathbf{S} \tag{*}
+\end{equation*}
+\end{document}

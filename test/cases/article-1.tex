@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\title{A Small Test Article}
+\author{Jane Doe\thanks{Supported by nobody.} \and John Smith}
+\date{1 January 2026}
+\maketitle
+\begin{abstract}
+This abstract describes the content of a small article that is used for testing the quality of typesetting.
+\end{abstract}
+\tableofcontents
+\section{Introduction}\label{sec:intro}
+In olden times when wishing still helped one, there lived a king whose daughters were all beautiful; and the youngest was so beautiful that the sun itself, which has seen so much, was astonished whenever it shone in her face. See section~\ref{sec:math} on page~\pageref{sec:math}. A footnote\footnote{This is the footnote text, which is somewhat longer than a line so that we can see how it breaks into lines.} follows.
+
+Close by the king's castle lay a great dark forest, and under an old lime-tree in the forest was a well, and when the day was very warm, the king's child went out into the forest and sat down by the side of the cool fountain. \textbf{Bold text}, \emph{emphasised}, \texttt{typewriter} and \textsc{Small Caps}.
+\begin{itemize}
+\item First item, with some text that is long enough to wrap around to a second line when it is typeset in the standard text width.
+\item Second item
+\begin{enumerate}
+\item Nested one
+\item Nested two
+\end{enumerate}
+\end{itemize}
+\subsection{Mathematics}\label{sec:math}
+Euler found $e^{i\pi}+1=0$ and also
+\begin{equation}\label{eq:one}
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+\end{equation}
+Equation (\ref{eq:one}) is the Gaussian integral. The sum is
+\[ \sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}. \]
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|r|}
+\hline
+Name & Value & Unit\\ \hline
+Length & 10 & m\\
+Mass & 1000 & kg\\ \hline
+\end{tabular}
+\caption{A table of values.}
+\end{table}
+\section{Conclusion}
+The end is near.
+\end{document}

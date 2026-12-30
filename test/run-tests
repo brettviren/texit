@@ -1,0 +1,19 @@
+#!/bin/bash
+# Run the test suite: test/run-tests [PATTERN]
+# Unit tests, and the comparison of every test/cases/PATTERN*.tex with LaTeX.
+# Emacs runs without the user's configuration.  Results of LaTeX are kept in
+# $TMPDIR/texit-tests-$UID, so that only the first run has to wait for them.
+cd "$(dirname "$0")/.." || exit 1
+E=${EMACS:-emacs}; pat=${1:-}; D=${TMPDIR:-/tmp}/texit-tests-$UID; mkdir -p "$D"
+export XDG_CACHE_HOME="$D/cache"; jobs=${JOBS:-$(( ($(nproc) + 1) / 2 ))}; fail=0; out=$(mktemp -d)
+if [ -z "$pat" ]; then
+  n=0; for f in test/texit*-tests.el; do case $f in *render*) continue;; esac
+    n=$((n+1)); timeout 300 "$E" -Q --batch -L lisp -L test -l "$f" --eval '(ert-run-tests-batch-and-exit t)' </dev/null >"$out/unit$n" 2>&1 & pids="$pids $!"; done
+fi
+if command -v latex >/dev/null; then
+  ls test/cases/"$pat"*.tex | xargs -P "$jobs" -n 6 timeout 300 "$E" -Q --batch -L lisp -L test -l texit-render-tests -f texit-render-tests-batch "$D" >"$out/render" 2>"$out/err" || fail=1
+else echo "latex is not installed: rendering not compared"; fi
+for p in $pids; do wait "$p" || fail=1; done
+[ -z "$pat" ] && for u in "$out"/unit*; do grep -E '^ *(FAILED|Ran )|^Ran|unexpected|Error' "$u" | sort -u; grep -q '^Ran' "$u" || { echo "did not finish:"; tail -5 "$u"; fail=1; }; done
+[ -f "$out/render" ] && { sort "$out/render" | grep -v '^ok [^(]'; echo "rendering: $(grep -c ^ok "$out/render") same as LaTeX, $(grep -c ^known "$out/render") known to differ, $(grep -c ^FAIL "$out/render") failed"; }
+[ -n "$V" ] && cat "$out"/unit*; [ $fail = 0 ] || head -20 "$out/err" 2>/dev/null; rm -rf "${out:?}"; exit $fail

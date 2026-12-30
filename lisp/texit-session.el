@@ -29,7 +29,8 @@
 
 (cl-defstruct (texit-state (:constructor texit--make-state))
   "A saved TeX state: what a format file or typeset preamble leaves behind."
-  eqtb objs (nobjs 0) vfiles hyph files)
+  eqtb objs (nobjs 0) vfiles hyph files
+  nodes)                                ; page commands given in the preamble
 
 (cl-defstruct (texit-chunk (:constructor texit--make-chunk))
   "A piece of a document that was typeset by itself."
@@ -361,7 +362,8 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
                 (while (not (texit-chunk-final (setq c (texit--run-chunk s (length (texit-session-src s))))))
                   (push c (texit-session-done s)))
                 (setf (texit-session-doc s) (append (texit-chunk-errors c) (cl-mapcan (lambda (c) (copy-sequence (texit-chunk-errors c))) (texit-session-done s)))))
-              (setq state (texit--save-state)))
+              (setq state (texit--save-state))
+              (setf (texit-state-nodes state) (cl-remove-if-not (lambda (n) (and (vectorp n) (eq (aref n 0) 8) (eq (aref n 1) 'page))) (texit--chunks-nodes (reverse (texit-session-done s))))))
             (texit--keep-preamble key state (- (float-time) t0) (texit-session-doc s))
             state)))))
 
@@ -401,11 +403,11 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
       (let ((v (aref eq i))) (unless (equal v (and (< i nk) (aref k i))) (push i idx) (push v vals))))
     (make-directory texit-cache-directory t)
     (with-temp-file (texit--preamble-file key)
-      (prin1 (list 'texit-state 1
+      (prin1 (list 'texit-state 2
                    (cl-loop for i from (texit$ CSBASE) below texit--cs-next collect (aref texit--cs-names i))
                    (cl-loop for i below texit--nfonts collect (let ((f (aref texit--fonts i))) (and f (cons (aref f 0) (aref f 1)))))
                    idx (vconcat vals) (take (1+ (texit-state-nobjs state)) (append (texit-state-objs state) nil)) (texit-state-nobjs state)
-                   (texit-state-vfiles state) (texit-state-hyph state)
+                   (texit-state-vfiles state) (texit-state-hyph state) (texit-state-nodes state)
                    (mapcar (lambda (f) (cons f (file-attribute-modification-time (file-attributes f))))
                            (cl-remove-if-not #'file-exists-p (texit-state-files state))))
              (current-buffer)))
@@ -422,8 +424,8 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
              (d (with-temp-buffer
                   (let ((coding-system-for-read 'utf-8-emacs-unix)) (insert-file-contents file))
                   (goto-char (point-min)) (read (current-buffer)))))
-        (cl-destructuring-bind (_ version names fonts idx vals objs nobjs vfiles hyph files) d
-          (when (and (eq version 1) (cl-every (lambda (f) (equal (cdr f) (file-attribute-modification-time (file-attributes (car f))))) files))
+        (cl-destructuring-bind (_ version names fonts idx vals objs nobjs vfiles hyph nodes files) d
+          (when (and (eq version 2) (cl-every (lambda (f) (equal (cdr f) (file-attribute-modification-time (file-attributes (car f))))) files))
             (let* ((n (length names)) (map (make-vector n 0)) (same t) (i 0)
                    (fmap (vconcat (mapcar (lambda (f) (if f (texit--load-font (car f) (cdr f)) 0)) fonts)))
                    (fsame (cl-loop for x across fmap for j from 0 always (eq x j)))
@@ -441,6 +443,7 @@ Return the chunk.  Leave the state as it was if there is a non-local exit."
                   (unless fsame (setq v (texit--map-fonts ix v fmap)))
                   (aset eqtb (if (< ix (texit$ CSBASE)) ix (aref map (- ix (texit$ CSBASE)))) v)))
               (texit--make-state :eqtb eqtb :objs (vconcat objs (make-vector 64 nil)) :nobjs nobjs :vfiles vfiles :hyph hyph
+                                 :nodes (if same nodes (mapcar (lambda (n) (vector 8 'page (texit--map-value (texit$ TOKSPAR) (aref n 2) map))) nodes))
                                  :files (mapcar #'car files)))))))))
 
 (defun texit--map-value (ix v map)
@@ -535,7 +538,7 @@ from where it was."
                (setq pass (1+ pass))
                (texit--session-typeset s)
                (setq chunks (texit--session-collect s))
-               (setq nodes (texit--chunks-nodes chunks))
+               (setq nodes (append (texit-state-nodes (texit-session-base s)) (texit--chunks-nodes chunks)))
                (when positions (mapc #'texit--chunk-settle chunks))
                (texit--reset-run) (texit--reset-lists)
                (texit--new-epoch)
@@ -575,7 +578,10 @@ from where it was."
           (when (and (>= (texit-chunk-end c) pre) (null (texit-chunk-final c)))
             (let ((st (texit--save-state)) (key (cons (substring (texit-session-text s) 0 pre) (texit-session-dir s))))
               (setf (texit-state-files st) (cl-remove-if-not (lambda (f) (string-prefix-p (texit-session-dir s) f)) texit--files-read))
-              (when (and (null (cdr (texit-session-done s))) (null (texit-chunk-nodes c)) (null (texit-chunk-uses c)) (null (texit-chunk-labels c)))
+              (when (and (null (cdr (texit-session-done s)))
+                         (cl-every (lambda (n) (and (vectorp n) (eq (aref n 0) 8) (eq (aref n 1) 'page))) (texit-chunk-nodes c))
+                         (null (texit-chunk-uses c)) (null (texit-chunk-labels c)))
+                (setf (texit-state-nodes st) (texit-chunk-nodes c))
                 (texit--keep-preamble key st (- (float-time) t0) (texit-chunk-errors c))))))))
     (while (texit--session-step s len))))
 

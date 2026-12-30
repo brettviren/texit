@@ -786,6 +786,11 @@
 \def\document{\endgroup\@texit@indoctrue\texit@docstart\@begindocumenthook\let\@nodocument\relax\let\usepackage\@undefined@\global\@noskipsecfalse\prevdepth\z@\ignorespaces}
 \def\@undefined@{\@latex@error{Can be used only in preamble}{}}
 \let\usepackage@\usepackage \def\@undefined@{\usepackage@} \def\texit@docstart{\columnwidth\textwidth\@clubpenalty\clubpenalty\if@twocolumn\advance\columnwidth-\columnsep\divide\columnwidth\tw@\texit@pagewhatsit{\def\texit@columns{2}}\fi\hsize\columnwidth\linewidth\hsize\normalsize\everypar{}\texit@settopts}
+% Fragments are set in a box, from which `texit-fragment' takes them.
+\newbox\texit@fragbox
+\def\texitfragh{\global\setbox\texit@fragbox\hbox\bgroup\begingroup}
+\def\texitfragv#1{\global\setbox\texit@fragbox\vbox\bgroup\begingroup\hsize#1\relax\linewidth\hsize\columnwidth\hsize\@parboxrestore\@noskipsecfalse\prevdepth-1000pt\ignorespaces}
+\def\texitfragend{\ifvmode\else\ifinner\unskip\else\par\fi\fi\endgroup\egroup}
 \def\texit@settopts{} \def\enddocument{\par\@enddocumenthook\global\@texit@indocfalse\clearpage\texit@finish}
 \def\texit@finish{\@@end}
 \def\texit@undefined#1{{\ifmmode\hbox{\ttfamily\footnotesize@u\color[rgb]{.8,0,0}#1}\else\ttfamily\color[rgb]{.8,0,0}#1\fi}}

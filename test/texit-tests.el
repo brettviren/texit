@@ -1,0 +1,77 @@
+;;; texit-tests.el --- Unit tests of the typesetter -*- lexical-binding: t; -*-
+
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;;; Code:
+
+(require 'ert)
+(require 'texit)
+
+(defvar texit-tests-directory (file-name-directory (or load-file-name buffer-file-name)))
+(load (expand-file-name "texit-fuzz" texit-tests-directory) nil t)
+
+(defun texit-tests-text (fragment)
+  "The characters that FRAGMENT typesets to, in order."
+  (let ((f (texit-typeset-fragment fragment)) r)
+    (texit--with-session (texit-fragment-session f)
+      (dolist (o (texit--box-ops (texit-fragment-box f))) (when (eq (aref o 0) 'char) (push (logand 255 (aref o 4)) r))))
+    (concat (nreverse r))))
+
+(ert-deftest texit-macros ()
+  (should (equal (texit-tests-text "\\def\\a#1#2{#2#1}\\a{x}yz") "yxz"))
+  (should (equal (texit-tests-text "\\newcommand\\b[2][q]{#1#2}\\b{1}\\b[2]{3}") "q123"))
+  (should (equal (texit-tests-text "\\edef\\c{\\number\\numexpr 3*(4+5)\\relax}\\c") "27"))
+  (should (equal (texit-tests-text "\\ifnum 3<4 yes\\else no\\fi") "yes"))
+  (should (equal (texit-tests-text "\\newcounter{k}\\setcounter{k}{4}\\stepcounter{k}\\Roman{k}\\alph{k}") "Ve")))
+
+(ert-deftest texit-errors-do-not-stop ()
+  (dolist (s '("$\\frac{1" "\\undefinedthing x" "}}}" "\\begin{foo}a" "$x" "\\left(" "a & b" "\\def\\a{\\a\\a}\\a" "\\begin{tabular}{*" "x^2"))
+    (let* ((texit-max-steps 100000) (f (texit-typeset-fragment s)))
+      (should (texit-fragment-errors f))))
+  ;; and leave nothing behind
+  (should (equal (texit-tests-text "fine") (concat '(12) "ne")))
+  (should-not (texit-fragment-errors (texit-typeset-fragment "$x^2$"))))
+
+(ert-deftest texit-fragment-baseline ()
+  (let ((f (texit-typeset-fragment "$y$")))
+    (should (> (texit-fragment-depth f) 65536))
+    (should (< (texit-fragment-width f) (* 6 65536))))
+  (should-not (texit-fragment-depth (texit-typeset-fragment "\\[x\\]"))))
+
+(ert-deftest texit-references-settle ()
+  (let ((doc (texit-typeset "\\documentclass{article}\\begin{document}See \\ref{a} on \\pageref{a}.\\newpage\\section{X}\\label{a}\\end{document}")))
+    (should-not (texit-doc-errors doc))
+    (should (= 2 (length (texit-doc-pages doc))))))
+
+(ert-deftest texit-incremental-equals-fresh ()
+  (let ((process-environment (cons "TEXIT_FUZZ_DUMP=" process-environment)))
+    (should (= 0 (texit-fuzz (expand-file-name "cases/article-1.tex" texit-tests-directory) 25 (or (getenv "TEXIT_SEED") "5"))))))
+
+(ert-deftest texit-preamble-on-disk ()
+  (let* ((texit-cache-directory (make-temp-file "texit" t)) (texit--preambles nil) (texit--fragment-sessions nil)
+         (pre "\\documentclass{article}\\usepackage{tikz}\n") (text (concat pre "\\begin{document}\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\\end{document}")))
+    (skip-unless (texit--find-in-trees "tikz.sty"))
+    (unwind-protect
+        (let ((a (texit-fuzz-signature (texit-typeset text))) (d (texit-page-svg (texit-typeset text) 0)))
+          (should (directory-files texit-cache-directory nil "\\.state\\'"))
+          (setq texit--preambles nil)
+          (should (equal a (texit-fuzz-signature (texit-typeset text))))
+          (should (equal (replace-regexp-in-string "[cps][0-9]+" "" d) (replace-regexp-in-string "[cps][0-9]+" "" (texit-page-svg (texit-typeset text) 0)))))
+      (delete-directory texit-cache-directory t))))
+
+(ert-deftest texit-zlib ()
+  (dolist (s (list "" "a" "abcabcabcabcabcabcabcabcabc" (texit--bytes-of 5000 7) (apply #'unibyte-string (cl-loop for i below 3000 collect (% (* i i 7) 251)))))
+    (should (equal s (texit--unzlib (texit--zlib (string-to-unibyte s)))))))
+
+(ert-deftest texit-output-files ()
+  (let* ((dir (make-temp-file "texit" t)) (tex (expand-file-name "x.tex" dir)))
+    (unwind-protect
+        (progn
+          (write-region "\\documentclass{article}\\begin{document}Hello $x$\\newpage B\\end{document}" nil tex nil 'silent)
+          (should (equal (texit-export-file tex 'pdf) (list (expand-file-name "x.pdf" dir))))
+          (should (= 2 (length (texit-export-file tex 'svg))))
+          (let ((p (texit-export-file tex 'png))) (should (= 2 (length p))) (should (eq 'png (image-type-from-file-header (car p))))))
+      (delete-directory dir t))))
+
+(provide 'texit-tests)
+;;; texit-tests.el ends here
