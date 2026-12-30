@@ -1212,7 +1212,10 @@ Return the first token that is not a plain character or space, with
 (texit-defp "unkern" (_) (when (eq (texit--tail-type) 11) (pop texit--list)))
 (texit-defp "unpenalty" (_) (when (eq (texit--tail-type) 12) (pop texit--list)))
 (texit-defq "lastskip" glue
-  (if (eq (texit--tail-type) 10) (aref (car texit--list) 1) texit--zero-glue))
+  (let ((l texit--list))
+    ;; Page commands leave no node in LaTeX.
+    (while (let ((n (car l))) (and (vectorp n) (eq (aref n 0) 8) (eq (aref n 1) 'page))) (setq l (cdr l)))
+    (let ((n (car l))) (if (and (vectorp n) (eq (aref n 0) 10)) (aref n 1) texit--zero-glue))))
 (texit-defq "lastkern" dim (if (eq (texit--tail-type) 11) (aref (car texit--list) 1) 0))
 (texit-defq "lastpenalty" int (if (eq (texit--tail-type) 12) (aref (car texit--list) 1) 0))
 (texit-defq "lastnodetype" int

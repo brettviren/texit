@@ -23,6 +23,7 @@
 (require 'texit-session)
 (require 'texit-svg)
 (require 'texit-pdf)
+(require 'texit-png)
 
 (cl-defun texit-typeset (text &key file (passes 4) preamble)
   "Typeset the LaTeX document TEXT and return a `texit-doc'.

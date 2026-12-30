@@ -24,6 +24,10 @@ megabyte of contents."
 
 ;;;; Compression
 
+(defun texit--bytes-of (n byte)
+  "Unibyte string of N times BYTE."
+  (let ((s (string-to-unibyte (make-string n 0)))) (if (= byte 0) s (fillarray s byte))))
+
 (defun texit--adler32 (s)
   (let ((a 1) (b 0) (i 0) (n (length s)))
     (while (< i n)
@@ -154,7 +158,7 @@ Formats other than PNG need one of the usual conversion programs."
 
 (defun texit--t1-encrypt (s r)
   "Encrypt S with key R as Type 1 fonts do; four bytes are put in front."
-  (let* ((n (+ 4 (length s))) (o (string-to-unibyte (make-string n 0))) (i 0))
+  (let* ((n (+ 4 (length s))) (o (texit--bytes-of n 0)) (i 0))
     (while (< i n)
       (let ((c (logxor (if (< i 4) 32 (aref s (- i 4))) (ash r -8))))
         (aset o i c) (setq r (logand 65535 (+ (* (+ c r) 52845) 22719)) i (1+ i))))
@@ -234,12 +238,12 @@ Formats other than PNG need one of the usual conversion programs."
                                 (head (format "/Type/XObject/Subtype/Image/Width %d/Height %d/BitsPerComponent %d" w h bits)) (trns (nth 5 p)))
                            (if (and (memq ty '(0 2 3)) (= 0 (nth 7 p)))
                                (let ((mask (and (= ty 3) trns (= bits 8)
-                                                (let* ((s (texit--png-samples p)) (o (string-to-unibyte (make-string (length s) 255)))) (dotimes (i (length s)) (when (< (aref s i) (length trns)) (aset o i (aref trns (aref s i))))) (stream (new) (concat head "/ColorSpace/DeviceGray") o)))))
+                                                (let* ((s (texit--png-samples p)) (o (texit--bytes-of (length s) 255))) (dotimes (i (length s)) (when (< (aref s i) (length trns)) (aset o i (aref trns (aref s i))))) (stream (new) (concat head "/ColorSpace/DeviceGray") o)))))
                                  (obj (new) (format "<<%s/ColorSpace%s%s/Filter/FlateDecode/DecodeParms<</Predictor 15/Colors %d/BitsPerComponent %d/Columns %d>>/Length %d>>\nstream\n" head
                                                     (pcase ty (0 "/DeviceGray") (2 "/DeviceRGB") (_ (format "[/Indexed/DeviceRGB %d<%s>]" (1- (/ (length (nth 4 p)) 3)) (mapconcat (lambda (b) (format "%02x" b)) (nth 4 p) ""))))
                                                     (if mask (format "/SMask %d 0 R" mask) "") (if (= ty 2) 3 1) bits w (length (nth 6 p)))
                                       (nth 6 p) "\nendstream"))
-                             (let* ((s (texit--png-samples p)) (nc (if (= ty 6) 3 1)) (step (* (1+ nc) (/ bits 8))) (b (/ bits 8)) (c (string-to-unibyte (make-string (* w h nc) 0))) (a (string-to-unibyte (make-string (* w h) 0))) (i 0))
+                             (let* ((s (texit--png-samples p)) (nc (if (= ty 6) 3 1)) (step (* (1+ nc) (/ bits 8))) (b (/ bits 8)) (c (texit--bytes-of (* w h nc) 0)) (a (texit--bytes-of (* w h) 0)) (i 0))
                                (dotimes (q (* w h)) (dotimes (j nc) (aset c (+ (* q nc) j) (aref s (+ i (* j b))))) (aset a q (aref s (+ i (* nc b)))) (setq i (+ i step)))
                                (let* ((head (format "/Type/XObject/Subtype/Image/Width %d/Height %d/BitsPerComponent 8" w h)) (m (stream (new) (concat head "/ColorSpace/DeviceGray") a)))
                                  (stream (new) (format "%s/ColorSpace/%s/SMask %d 0 R" head (if (= nc 3) "DeviceRGB" "DeviceGray") m) c))))))

@@ -1164,7 +1164,7 @@ Return a vector [WIDTH STRETCH STRETCH-ORDER SHRINK SHRINK-ORDER]."
                    (or (memq (ash texit--m -26) '(7 8))
                        (and (= (ash texit--m -26) 2)
                             (aref texit--prim-get id)
-                            (memq (aref texit--prim-names id)
+                            (member (aref texit--prim-names id)
                                   texit--glue-prims))))
                  (texit--internal texit--m)))
     (if (vectorp w)
