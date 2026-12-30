@@ -92,6 +92,42 @@ This is the first character from there or from as little as possible after it."
               v)
       best)))
 
+;;;; Memory
+
+;; Every key typed in a typeset buffer makes a few megabytes of garbage.  With
+;; Emacs's usual limit half of the time would go into collecting it.
+
+(defcustom texit-gc-cons-threshold (* 128 1024 1024)
+  "Value for `gc-cons-threshold' while a buffer is shown typeset, or nil.
+Garbage is then collected mostly when Emacs is idle.  The value that you
+have is put back when the last such buffer is gone; it is never lowered."
+  :type '(choice (const :tag "Leave it alone" nil) integer) :group 'texit)
+
+(defvar texit--gc-timer nil)
+(defvar texit--gc-saved nil "What `gc-cons-threshold' was.")
+(defvar texit--gc-last 0 "Number of bytes ever used, when garbage was last collected.")
+(defvar texit-live-mode nil)
+(defvar texit-edit-mode nil)
+
+(defun texit--bytes-used ()
+  "About how many bytes were used so far, including those that are free again."
+  (let ((c (memory-use-counts))) (+ (* 16 (nth 0 c)) (* 8 (nth 2 c)) (nth 4 c))))
+
+(defun texit--collect-rarely ()
+  "Collect garbage when idle as long as there are buffers shown typeset."
+  (when (and texit-gc-cons-threshold (not texit--gc-timer) (< gc-cons-threshold texit-gc-cons-threshold))
+    (setq texit--gc-saved gc-cons-threshold gc-cons-threshold texit-gc-cons-threshold
+          texit--gc-last (texit--bytes-used)
+          texit--gc-timer (run-with-idle-timer 2 t #'texit--collect-now))))
+
+(defun texit--collect-now ()
+  (when (> (- (texit--bytes-used) texit--gc-last) (/ gc-cons-threshold 8))
+    (garbage-collect) (setq texit--gc-last (texit--bytes-used)))
+  (unless (cl-some (lambda (b) (or (buffer-local-value 'texit-live-mode b) (buffer-local-value 'texit-edit-mode b))) (buffer-list))
+    (cancel-timer texit--gc-timer)
+    (when (eql gc-cons-threshold texit-gc-cons-threshold) (setq gc-cons-threshold texit--gc-saved))
+    (setq texit--gc-timer nil)))
+
 ;;;; Aligning
 
 (defun texit-source--align (out src pos base)

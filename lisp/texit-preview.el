@@ -104,7 +104,7 @@
   (save-excursion
     (goto-char beg)
     (let (r)
-      (while (re-search-forward "\\$\\|\\\\[[(]\\|^[ \t]*\\\\begin{[A-Za-z0-9*]+}" end t)
+      (while (and (< (point) end) (re-search-forward "\\$\\|\\\\[[(]\\|^[ \t]*\\\\begin{[A-Za-z0-9*]+}" end t))
         (let* ((d (save-excursion (goto-char (match-beginning 0)) (skip-chars-forward " \t") (org-element-context))))
           (when (memq (org-element-type d) '(latex-fragment latex-environment))
             (let ((e (save-excursion (goto-char (org-element-property :end d)) (skip-chars-backward " \r\t\n") (point)))

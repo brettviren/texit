@@ -867,7 +867,12 @@ It is what is from BEG to END; SIZE is that of its frame."
                 (when (and q (/= q (point)))
                   (unless mark-active (push-mark from t t))
                   (goto-char q) (texit-edit--paint) (redisplay))))))
-        (unless (memq (event-basic-type ev) '(mouse-1)) (push ev unread-command-events))
+        (if (not (eq (event-basic-type ev) 'mouse-1)) (push ev unread-command-events)
+          ;; Where the button was released, if the way there was not reported.
+          (let ((q (and (memq 'drag (event-modifiers ev)) (texit-edit--event-position (event-end ev)))))
+            (when (and q (/= q (point)))
+              (unless mark-active (push-mark from t t))
+              (goto-char q))))
         (when (and (eventp ev) (memq 'double (event-modifiers ev))) (when-let* ((b (bounds-of-thing-at-point 'word))) (push-mark (car b) t t) (goto-char (cdr b))))))))
 
 (defvar-keymap texit-edit-mode-map
@@ -925,6 +930,7 @@ shown in a small frame while point is in it.
   :lighter (:eval (texit-edit--lighter)) :group 'texit
   (if texit-edit-mode
       (progn
+        (texit--collect-rarely)
         (when (bound-and-true-p texit-preview-mode) (texit-preview-mode -1))
         (setq texit-edit--saved (mapcar (lambda (v) (cons v (and (local-variable-p v) (list (symbol-value v))))) '(cursor-type global-disable-point-adjustment line-spacing truncate-lines redisplay-highlight-region-function redisplay-unhighlight-region-function)))
         (setq-local cursor-type nil global-disable-point-adjustment t line-spacing nil truncate-lines t

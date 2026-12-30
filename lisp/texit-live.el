@@ -377,6 +377,7 @@ non-nil; clicking on them moves point to the source."
   :lighter " Live" :group 'texit
   (if texit-live-mode
       (progn
+        (texit--collect-rarely)
         (texit-live--make-view)
         (add-hook 'after-change-functions #'texit-live--schedule nil t)
         (add-hook 'post-command-hook #'texit-live--moved nil t)

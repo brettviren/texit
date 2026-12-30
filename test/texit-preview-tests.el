@@ -51,5 +51,13 @@
     (let ((o (car (texit-preview-tests-overlays))))
       (should-not (overlay-get o 'display)) (should (string-match-p "ndefined" (overlay-get o 'help-echo))))))
 
+(ert-deftest texit-preview-part-of-a-fragment ()
+  "The part of the buffer to look at may end inside a fragment."
+  (with-temp-buffer
+    (let ((org-inhibit-startup t)) (org-mode))
+    (insert "Text.\n\n\\begin{align}\na &= b\\\\\nc &= d\n\\end{align}\n\nMore $x$.\n")
+    (should (= 1 (length (texit-preview-fragments (point-min) 30))))
+    (should (= 2 (length (texit-preview-fragments (point-min) (point-max)))))))
+
 (provide 'texit-preview-tests)
 ;;; texit-preview-tests.el ends here
