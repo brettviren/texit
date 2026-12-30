@@ -23,7 +23,7 @@
        ,@body)))
 
 (defun texit-live-tests-normalize (s)
-  (dolist (r '(("\\\\label{[^}]*}\n?" . "") ("\\\\ref{[^}]*}" . "\\\\ref{}") ("\\\\hyperref\\[[^]]*\\]" . "\\\\hyperref[]") ("^%.*\n" . "") ("[ \t]+$" . "")))
+  (dolist (r '(("\\\\label{[^}]*}\n?" . "") ("\\\\ref{[^}]*}" . "\\\\ref{}") ("\\\\hyperref\\[[^]]*\\]" . "\\\\hyperref[]") ("^%.*\n" . "") ("^ *\\\\?\\(?:pdf\\)?\\(?:author\\|title\\|date\\)=?{.*},?\n" . "") ("[ \t]+$" . "")))
     (setq s (replace-regexp-in-string (car r) (cdr r) s)))
   s)
 

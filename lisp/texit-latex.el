@@ -1165,7 +1165,7 @@ NAME is a label, `toc' with FIELD the kind of contents, or `cites'.")
   "The entry of label N, of which FIELD is going to be used."
   (let ((e (if (eq field 1) (or (gethash n texit--labels) (gethash n texit--labels-new))
              (or (gethash n texit--labels-new) (gethash n texit--labels)))))
-    (push (list n (or field 0) (nth (or field 0) e) texit--src-beg) texit--refs-used)
+    (push (list n (or field 0) (if e (nth (or field 0) e) 'undefined) texit--src-beg) texit--refs-used)
     e))
 (texit-defx "texit@refvalue" (_)
   ;; \texit@refvalue{index}{name}

@@ -93,5 +93,17 @@
   (dolist (x '(("$x^2_i$" . "<msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup>") ("\\(a \\over b\\)" . "<mfrac><mi>a</mi><mi>b</mi></mfrac>") ("$12.5$" . "<mn>12.5</mn>")))
     (should (string-search (cdr x) (texit-mathml (car x))))))
 
+(ert-deftest texit-insertions-between-chunks ()
+  "Text inserted just where one chunk ends and the next begins is typeset."
+  (let* ((texit-cache-directory nil) (file (expand-file-name "cases/article-1.tex" texit-tests-directory))
+         (text (with-temp-buffer (insert-file-contents file) (buffer-string)))
+         (s (texit-session-create file)) (places (mapcar #'texit-chunk-beg (texit-doc-chunks (texit-session-update s text)))) (n 0))
+    (dolist (p (cddr places))
+      (setq n (1+ n))
+      (let ((new (concat (substring text 0 p) "\n\nNew text.\n\n" (substring text p))))
+        (should (equal (texit-fuzz-signature (texit-session-update s new)) (texit-fuzz-signature (texit-session-update (texit-session-create file) new))))
+        (texit-session-update s text)))
+    (should (> n 4))))
+
 (provide 'texit-tests)
 ;;; texit-tests.el ends here

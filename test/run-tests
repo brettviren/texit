@@ -8,7 +8,7 @@ E=${EMACS:-emacs}; pat=${1:-}; D=${TMPDIR:-/tmp}/texit-tests-$UID; mkdir -p "$D"
 export XDG_CACHE_HOME="$D/cache"; jobs=${JOBS:-$(( ($(nproc) + 1) / 2 ))}; fail=0; out=$(mktemp -d)
 if [ -z "$pat" ]; then
   n=0; for f in test/*-tests.el; do case $f in *render*) continue;; esac
-    n=$((n+1)); timeout 300 "$E" -Q --batch -L lisp -L test -l "$f" --eval '(ert-run-tests-batch-and-exit t)' </dev/null >"$out/unit$n" 2>&1 & pids="$pids $!"; done
+    n=$((n+1)); timeout 300 "$E" -Q --batch -L lisp -L test -l "$f" --eval "(ert-run-tests-batch-and-exit '(satisfies (lambda (x) (equal (file-name-base (or (ert-test-file-name x) \"\")) \"$(basename "$f" .el)\"))))" </dev/null >"$out/unit$n" 2>&1 & pids="$pids $!"; done
 fi
 if command -v latex >/dev/null; then
   ls test/cases/"$pat"*.tex | xargs -P "$jobs" -n 2 timeout 300 "$E" -Q --batch -L lisp -L test -l texit-render-tests -f texit-render-tests-batch "$D" >"$out/render" 2>"$out/err" || fail=1

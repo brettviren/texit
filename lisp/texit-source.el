@@ -27,7 +27,7 @@
   offset                                ; position in the buffer of TEXT's start, if there are no SEGS
   preamble                              ; preamble to use if TEXT has none
   file
-  objects)                              ; function (BEG END) -> list of (BEG END TYPE), for the editor
+  notes)                                ; list of (LABEL BEG END): footnotes defined elsewhere in the buffer
 
 (cl-defstruct texit-block
   "Translation of part of an Org buffer."
@@ -97,8 +97,13 @@ This is the first character from there or from as little as possible after it."
 (defun texit-source--align (out src pos base)
   "Fill nil entries of the vector POS for OUT by finding its words in SRC.
 SRC starts at BASE.  Words are looked for in order."
-  (let ((i 0) (n (length out)) (cur 0))
+  (let ((i 0) (n (length out)) (cur 0) (next -1) (bound (length src)))
     (while (< i n)
+      ;; Nothing can be from after the next thing whose place is known.
+      (when (< next i)
+        (setq next i)
+        (while (and (< next n) (or (null (aref pos next)) (< (- (aref pos next) base) cur))) (setq next (1+ next)))
+        (setq bound (if (< next n) (- (aref pos next) base) (length src))))
       (if (aref pos i) (let ((p (- (aref pos i) base))) (when (and (>= p cur) (< p (length src))) (setq cur (1+ p))) (setq i (1+ i)))
         (let ((c (aref out i)))
           (cond
@@ -107,7 +112,7 @@ SRC starts at BASE.  Words are looked for in order."
             (let* ((e (if (string-match "[[:alnum:]]+" out i) (if (= (match-beginning 0) i) (match-end 0) (1+ i)) (1+ i)))
                    (e (let ((k i)) (while (and (< k e) (null (aref pos k))) (setq k (1+ k))) (max k (1+ i))))
                    (w (substring out i e)) (f (string-search w src (min cur (length src)))))
-              (if (and f (< (- f cur) (if (> (length w) 2) 300 40))
+              (if (and f (<= (+ f (length w)) bound) (< (- f cur) (if (> (length w) 2) 300 40))
                        ;; A word is not found inside another.
                        (or (< (length w) 2) (not (and (> i 0) (eq (aref out (1- i)) ?\\)))))
                   (progn (dotimes (k (- e i)) (aset pos (+ i k) (+ base f k))) (setq cur (+ f (- e i))))

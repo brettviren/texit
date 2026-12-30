@@ -1556,12 +1556,13 @@ Return the first token that is not a plain character or space, with
   "Execute tokens until `texit--stop' becomes non-nil or input ends."
   (let ((tok nil) (m 0) (have nil))
     (while (not texit--stop)
+      ;; Between paragraphs, once the macro that ended the last one is done.
       (when texit--at-boundary
-        (when (and texit--checkpoint-function (not have) (null texit--toks)
-                   (eq texit--cur-level 0) (eq texit--mode (texit$ VMODE)) (null texit--nest)
-                   texit--src-main (null texit--cond-stack))
-          (funcall texit--checkpoint-function))
-        (setq texit--at-boundary nil))
+        (cond ((not (and texit--checkpoint-function (eq texit--mode (texit$ VMODE)) (null texit--nest) texit--src-main))
+               (setq texit--at-boundary nil))
+              ((and (not have) (null texit--toks) (eq texit--cur-level 0) (null texit--cond-stack))
+               (setq texit--at-boundary nil)
+               (funcall texit--checkpoint-function))))
       (cond (have (setq have nil))
             ((not texit--stop) (setq tok (texit--get-x))))
       (setq m texit--m)

@@ -187,7 +187,9 @@ INFO has the export options, DIR is the directory of the document."
     (let* ((texit-org--deps nil) (src text) (case-fold-search t))
       (erase-buffer) (insert text)
       (when (string-match-p "^[ \t]*#\\+include:" text) (ignore-errors (org-export-expand-include-keyword nil dir)))
-      (when (string-search "{{{" text) (org-macro-replace-all (plist-get info :texit-macros) '("TITLE" "AUTHOR" "DATE")))
+      (when (string-search "{{{" text)
+        ;; One that is not defined, perhaps because it is being typed, stays.
+        (ignore-errors (org-macro-replace-all (plist-get info :texit-macros) '("TITLE" "AUTHOR" "DATE"))))
       (let* ((tree (org-element-parse-buffer)) (same (equal (buffer-substring-no-properties (point-min) (point-max)) text)) objs out)
         (when same
           (org-element-map tree '(latex-fragment latex-environment link entity code verbatim bold italic underline strike-through subscript superscript footnote-reference timestamp inline-src-block
@@ -327,6 +329,15 @@ Org makes lists of these, so they cannot be translated one by one."
             info (plist-put info :texit-natbib t)))
     info))
 
+(defun texit-org--title-last (s)
+  "Move the title and author in document S out of the preamble.
+So a change to them leaves the preamble as it was."
+  (let ((case-fold-search nil) (all nil))
+    (setq s (replace-regexp-in-string "^ *pdf\\(?:author\\|title\\)={.*},?\n" "" s))
+    (dolist (k '("title" "author" "date"))
+      (when (string-match (format "^\\\\%s{.*}\n" k) s) (push (match-string 0 s) all) (setq s (replace-match "" t t s))))
+    (if (string-match "\\\\begin{document}\n" s) (replace-match (concat (match-string 0 s) (string-join (nreverse all))) t t s) s)))
+
 (defun texit-org--template (info keywords)
   "Text around the body of the document: (HEAD . TAIL)."
   (with-current-buffer (texit-org--work-buffer keywords)
@@ -334,6 +345,7 @@ Org makes lists of these, so they cannot be translated one by one."
            (s (let ((org-export-time-stamp-file nil)) (org-latex-template "\0" (plist-put info :time-stamp-file nil))))
            (s (if (plist-get info :texit-natbib) (replace-regexp-in-string "\\\\begin{document}" "\\\\usepackage[round]{natbib}\n\\\\begin{document}" s t)
                 (or (ignore-errors (org-cite-finalize-export s info)) s)))
+           (s (texit-org--title-last s))
            (i (string-search "\0" s)))
       (cons (substring-no-properties s 0 i) (substring-no-properties s (1+ i))))))
 
@@ -371,7 +383,8 @@ Org makes lists of these, so they cannot be translated one by one."
                     (when nl (push (make-string nl ?\n) texts) (push (list i (+ i nl) (nth 1 b) nil nil) segs) (setq i (+ i nl))))))))
           (setf (nth 5 texit-org--state) fresh)
           (push tail texts) (push (list i (+ i (length tail)) (point-max) nil nil) segs)
-          (make-texit-map :text (apply #'concat (nreverse texts)) :segs (vconcat (nreverse segs)) :file (concat (file-name-sans-extension (or (buffer-file-name) (expand-file-name "untitled"))) ".tex")))))))
+          (make-texit-map :text (apply #'concat (nreverse texts)) :segs (vconcat (nreverse segs))
+                          :notes (mapcar (lambda (n) (list (nth 0 n) (save-excursion (goto-char (nth 1 n)) (line-beginning-position)) (+ (nth 1 n) (length (nth 2 n))))) notes) :file (concat (file-name-sans-extension (or (buffer-file-name) (expand-file-name "untitled"))) ".tex")))))))
 
 (provide 'texit-org-source)
 ;;; texit-org-source.el ends here

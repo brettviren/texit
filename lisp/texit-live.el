@@ -176,7 +176,7 @@ PAGE counts from 0; X and Y are in sp from the top left corner of the page."
   (cl-destructuring-bind (_ w h strip ns left) texit-view--layout
     (dotimes (s ns)
       (let ((b (point)))
-        (insert (propertize " " 'display `(space :width (,left))) (propertize "x" 'display `(space :width (,w) :height (,(min strip (- h (* s strip)))) :ascent 100) 'texit-image t) "\n")
+        (insert (propertize " " 'display `(space :width (,left))) (propertize "x" 'display `(space :width (,w) :height (,(min strip (- h (* s strip)))) :ascent 80) 'texit-image t) "\n")
         (put-text-property b (point) 'texit-page i) (put-text-property b (point) 'texit-strip s)))
     (let ((b (point))) (insert (propertize "\n" 'face '(:height 0.5))) (put-text-property b (point) 'texit-page i) (put-text-property b (point) 'texit-strip ns))))
 
@@ -190,7 +190,7 @@ PAGE counts from 0; X and Y are in sp from the top left corner of the page."
       (cl-destructuring-bind (k w h strip ns _) texit-view--layout
         (let* ((cl (texit-view--colors)) (svg (texit-page-svg texit-view--doc i :unit "px" :scale k :fg (car cl) :bg (cdr cl))) (key (list svg k)))
           (unless (equal key (aref p 1))
-            (let* ((img (list 'image :type 'svg :data svg :scale 1 :ascent 100 :width w :height h)) (inhibit-read-only t) (pos (text-property-any (point-min) (point-max) 'texit-page i)))
+            (let* ((img (list 'image :type 'svg :data svg :scale 1 :ascent 80 :width w :height h)) (inhibit-read-only t) (pos (text-property-any (point-min) (point-max) 'texit-page i)))
               (when (and (aref p 2) (display-graphic-p)) (image-flush (aref p 2) t))
               (aset p 1 key) (aset p 2 img)
               (when pos

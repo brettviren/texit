@@ -29,7 +29,9 @@
          (s (texit-session-create file)) (texit-cache-directory nil) (texit-max-steps 100000) (texit-time-limit 100) (bad 0) (start (or (texit--preamble-end text) 0)) hist)
     (texit-session-update s text)
     (dotimes (i count)
-      (let* ((p (+ start (random (- (length text) start)))) (bit (nth (random (length texit-fuzz-bits)) texit-fuzz-bits)) (old text))
+      (let* ((chunks (texit-doc-chunks (texit-session-doc s)))
+             ;; Often just where two pieces meet.
+             (p (if (and chunks (= 0 (random 3))) (min (length text) (max start (texit-chunk-beg (nth (random (length chunks)) chunks)))) (+ start (random (- (length text) start))))) (bit (nth (random (length texit-fuzz-bits)) texit-fuzz-bits)) (old text))
         (setq text (pcase (random 4)
                      (0 (concat (substring text 0 p) (substring text (min (length text) (+ p (random 12))))))
                      (1 (if hist (pop hist) text))
