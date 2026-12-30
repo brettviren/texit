@@ -778,15 +778,62 @@ from where it was."
     (unless (texit-session-rest s)
       (setf (texit-session-synced s) t (texit-session-old s) nil (texit-session-new s) nil))))
 
+(defun texit--extent (points m &optional pad)
+  "Extent (LEFT TOP RIGHT BOTTOM) of POINTS, a list (X Y X Y ...), under matrix M.
+PAD is half the width of the pen that is drawn along them."
+  (let* ((pad (or pad 0.0)) (px pad) (py pad) l tp r b)
+    (when m (setq px (* pad (sqrt (+ (expt (aref m 0) 2) (expt (aref m 2) 2)))) py (* pad (sqrt (+ (expt (aref m 1) 2) (expt (aref m 3) 2))))))
+    (while points
+      (let* ((x0 (pop points)) (y0 (pop points))
+             (x (if m (+ (* (aref m 0) x0) (* (aref m 2) y0) (aref m 4)) x0)) (y (if m (+ (* (aref m 1) x0) (* (aref m 3) y0) (aref m 5)) y0)))
+        (setq l (if l (min l x) x) r (if r (max r x) x) tp (if tp (min tp y) y) b (if b (max b y) y))))
+    (and l (list (- l px) (- tp py) (+ r px) (+ b py)))))
+
+(defun texit--path-points (path)
+  "The points of PATH as a list (X Y X Y ...), control points included."
+  (cl-loop for e in path nconc (cdr (append e nil))))
+
+(defun texit--extent-within (a b)
+  "What extents A and B have in common, or nil."
+  (when (and a b)
+    (let ((l (max (nth 0 a) (nth 0 b))) (tp (max (nth 1 a) (nth 1 b))) (r (min (nth 2 a) (nth 2 b))) (bt (min (nth 3 a) (nth 3 b))))
+      (and (<= l r) (<= tp bt) (list l tp r bt)))))
+
 (defun texit--box-ink (box)
   "Extent (LEFT TOP RIGHT BOTTOM) in sp of what is visible in BOX."
-  (let ((l nil) (tp nil) (r nil) (b nil))
-    (cl-flet ((add (x0 y0 x1 y1) (setq l (if l (min l x0) x0) tp (if tp (min tp y0) y0) r (if r (max r x1) x1) b (if b (max b y1) y1))))
+  (let ((l nil) (tp nil) (r nil) (b nil) (clips (make-hash-table :test 'eq)))
+    (cl-labels
+        ((add (x0 y0 x1 y1) (setq l (if l (min l x0) x0) tp (if tp (min tp y0) y0) r (if r (max r x1) x1) b (if b (max b y1) y1)))
+         ;; Extent of the list C of clip paths; lists share their tails.
+         (clip (c)
+           (or (gethash c clips)
+               (puthash c (let ((e (or (texit--extent (texit--path-points (nth 0 (car c))) (nth 1 (car c))) 'empty)))
+                            (if (cdr c) (let ((o (clip (cdr c)))) (or (and (consp e) (consp o) (texit--extent-within e o)) 'empty)) e))
+                        clips)))
+         ;; E is in points.
+         (add-pt (gs e)
+           (when (aref gs 10) (let ((c (clip (aref gs 10)))) (setq e (and (consp c) (texit--extent-within e c)))))
+           (when e (add (floor (* 65536 (nth 0 e))) (floor (* 65536 (nth 1 e))) (ceiling (* 65536 (nth 2 e))) (ceiling (* 65536 (nth 3 e))))))
+         ;; The arguments are in sp.
+         (rect (gs x0 y0 x1 y1)
+           (if (not (or (aref gs 0) (aref gs 10))) (add x0 y0 x1 y1)
+             (let ((x0 (/ x0 65536.0)) (y0 (/ y0 65536.0)) (x1 (/ x1 65536.0)) (y1 (/ y1 65536.0)))
+               (add-pt gs (texit--extent (list x0 y0 x1 y0 x1 y1 x0 y1) (aref gs 0)))))))
       (dolist (op (texit--box-ops box))
-        (pcase (aref op 0)
-          ('char (let* ((n (aref op 4)) (f (aref texit--fonts (logand (ash n -8) 4095))) (c (logand n 255)) (x (aref op 2)) (y (aref op 3)))
-                   (add x (- y (or (aref (aref f 3) c) 0)) (+ x (or (aref (aref f 2) c) 0)) (+ y (or (aref (aref f 4) c) 0)))))
-          ('rule (add (aref op 2) (aref op 3) (+ (aref op 2) (aref op 4)) (+ (aref op 3) (aref op 5)))))))
+        (let ((gs (aref op 1)))
+          (pcase (aref op 0)
+            ('char (let* ((n (aref op 4)) (f (aref texit--fonts (logand (ash n -8) 4095))) (c (logand n 255)) (x (aref op 2)) (y (aref op 3)))
+                     (rect gs x (- y (or (aref (aref f 3) c) 0)) (+ x (or (aref (aref f 2) c) 0)) (+ y (or (aref (aref f 4) c) 0)))))
+            ((or 'rule 'image) (rect gs (aref op 2) (aref op 3) (+ (aref op 2) (aref op 4)) (+ (aref op 3) (aref op 5))))
+            ('path (add-pt gs (texit--extent (texit--path-points (aref op 2)) (aref gs 0) (and (aref op 4) (* 0.5 (aref gs 3))))))
+            ('shade
+             ;; A shading fills the clip path; without one take its own size.
+             (if (aref gs 10) (let ((c (clip (aref gs 10)))) (when (consp c) (add-pt gs c)))
+               (let* ((c (aref op 3)) (k texit--bp) (ox (aref op 5)) (oy (aref op 6)))
+                 (add-pt gs (texit--extent
+                             (if (= (aref op 2) 2) (list (+ ox (* k (nth 0 c))) (- oy (* k (nth 1 c))) (+ ox (* k (nth 2 c))) (- oy (* k (nth 3 c))))
+                               (let ((x (+ ox (* k (nth 3 c)))) (y (- oy (* k (nth 4 c)))) (q (* k (nth 5 c)))) (list (- x q) (- y q) (+ x q) (- y q) (+ x q) (+ y q) (- x q) (+ y q))))
+                             (aref gs 0))))))))))
     (and l (list l tp r b))))
 
 (provide 'texit-session)

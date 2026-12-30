@@ -59,5 +59,37 @@
     (should (= 1 (length (texit-preview-fragments (point-min) 30))))
     (should (= 2 (length (texit-preview-fragments (point-min) (point-max)))))))
 
+(defun texit-preview-tests-pixels (frag)
+  "Extent (LEFT TOP RIGHT BOTTOM) in pt of the pixels that FRAG draws.
+Everything is drawn, whether or not it is within the size of FRAG."
+  (texit--with-session (texit-fragment-session frag)
+    (let* ((m 60) (w (+ m m 360)) (h (+ m m (ceiling (/ (texit--box-height (texit-fragment-box frag)) 65536.0))))
+           (texit--png-w w) (texit--png-h h) (texit--png-buf (texit--bytes-of (* w h 3) 255)) l tp r b)
+      (texit--draw (texit--box-ops (texit-fragment-box frag)) 1.0 (* -65536 m) (* -65536 m))
+      (dotimes (y h)
+        (dotimes (x w)
+          (when (< (aref texit--png-buf (* 3 (+ x (* y w)))) 160)
+            (setq l (min x (or l x)) r (max x (or r x)) tp (or tp y) b y))))
+      (list (- l m) (- tp m) (- (1+ r) m) (- (1+ b) m)))))
+
+(ert-deftest texit-preview-whole-pictures ()
+  "The preview of a picture shows all of it and little else."
+  (skip-unless (texit--find-file "tikz.sty"))
+  (dolist (body '("\\draw[->] (-1,0) -- (2,0) node[right] {$x$}; \\draw[->] (0,-1) -- (0,1) node[above] {$y$};"
+                  "\\draw[thick] plot[domain=0:6,samples=20] (\\x,{2*cos(2*\\x r)}) node[above] {$c$};"
+                  "\\node[rotate=90] at (0,0) {a long rotated text}; \\node at (1,0) {b};"
+                  "\\node[scale=3] at (0,0) {Big}; \\draw[line width=8pt] (0,-1) -- (3,-1);"
+                  "\\clip (0,0) rectangle (2,1); \\fill (1,0) circle (3); \\node[white] at (1,.5) {c};"
+                  "\\begin{scope}[rotate=30,xscale=2] \\draw (0,0) rectangle (1,1); \\node at (0,0) {o}; \\end{scope}"
+                  "\\shade[left color=black,right color=blue] (-1,-1) rectangle (1,0); \\node at (0,1) {s};"))
+    (ert-info (body)
+      (let* ((f (texit-typeset-fragment (concat "\\begin{tikzpicture}" body "\\end{tikzpicture}") :preamble "\\documentclass{article}\\usepackage{tikz}"))
+             (x (/ (texit-fragment-x f) 65536.0)) (y (/ (texit-fragment-y f) 65536.0))
+             (crop (list x y (+ x (/ (texit-fragment-width f) 65536.0)) (+ y (/ (texit-fragment-height f) 65536.0)))) (pixels (texit-preview-tests-pixels f)))
+        (should-not (texit-fragment-errors f))
+        ;; A pixel is a point here; characters have some space around them.
+        (cl-loop for c in crop for p in pixels for sign in '(1 1 -1 -1)
+                 do (ert-info ((format "crop %S pixels %S" crop pixels)) (should (< -1.5 (* sign (- p c)) 5))))))))
+
 (provide 'texit-preview-tests)
 ;;; texit-preview-tests.el ends here
