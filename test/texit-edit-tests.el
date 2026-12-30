@@ -149,3 +149,12 @@
                        (goto-char (point-min)) (re-search-forward "begin_src python\n")
                        (let ((s (point))) (re-search-forward "^#\\+end_src")
                             (replace-regexp-in-string " " "" (string-trim (buffer-substring-no-properties s (match-beginning 0)))))))))))
+
+(ert-deftest texit-edit-formula-positions ()
+  "Every kind of formula in the tour can be entered."
+  (texit-edit-tests-with "../demo/tour.org"
+    (dolist (x '("\\sum_{k=1}^n" "\\frac{n(n" "e^{i\\pi} +" "\\nabla\\cdot"))
+      (texit-edit-tests-go x)
+      (should texit-edit--object)
+      (let ((c (nth 5 (texit-edit--place (point)))) (b (texit-edit--beg (car texit-edit--caret))))
+        (should (<= (nth 0 texit-edit--object) (+ b (aref c 0)) (nth 1 texit-edit--object)))))))

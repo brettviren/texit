@@ -144,6 +144,12 @@ SRC starts at BASE.  Words are looked for in order."
         (let ((c (aref out i)))
           (cond
            ((memq c '(?\s ?\n ?\t)) (setq i (1+ i)))
+           ;; Org writes $x$ as \(x\): what comes first is what it is from.
+           ((let* ((d (and (eq c ?\\) (< (1+ i) n) (null (aref pos (1+ i))) (memq (aref out (1+ i)) '(?\( ?\))) (substring out i (+ i 2))))
+                   (at (and d (<= cur (length src)) (string-match (concat "\\$\\|" (regexp-quote d)) src cur))) (len (and at (- (match-end 0) at))))
+              (when (and at (<= (+ at len) bound) (< (- at cur) 40))
+                (aset pos i (+ base at)) (aset pos (1+ i) (+ base at (1- len)))
+                (setq cur (+ at len) i (+ i 2)))))
            (t
             (let* ((e (if (string-match "[[:alnum:]]+" out i) (if (= (match-beginning 0) i) (match-end 0) (1+ i)) (1+ i)))
                    (e (let ((k i)) (while (and (< k e) (null (aref pos k))) (setq k (1+ k))) (max k (1+ i))))

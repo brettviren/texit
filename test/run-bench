@@ -2,5 +2,5 @@
 # Compare the speed of texit with that of pdflatex and dvipng: test/run-bench [FILES]
 cd "$(dirname "$0")/.." || exit 1
 D=${TMPDIR:-/tmp}/texit-bench-$UID; mkdir -p "$D"; export XDG_CACHE_HOME="$D/cache"
-[ $# = 0 ] && set -- test/large.tex test/cases/article-1.tex test/cases/tikz-2.tex test/cases/tikz-4.tex
+[ $# = 0 ] && set -- test/large.tex test/cases/article-1.tex test/cases/tikz-2.tex test/cases/tikz-4.tex demo/paper.org test/large.org
 "${EMACS:-emacs}" -Q --batch -L lisp -l test/texit-bench.el -f texit-bench-batch "$D" "$@"

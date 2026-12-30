@@ -41,7 +41,10 @@
         (dotimes (i (length text))
           (let ((p (texit-map-to-buffer map i)))
             (when (and p (not (memq (aref text i) '(?\s ?\n))))
-              (setq n (1+ n)) (should (eq (aref text i) (char-after p))))))
+              (setq n (1+ n)) 
+              ;; Only $...$ is written differently, as \(...\).
+              (should (or (eq (aref text i) (char-after p))
+                          (and (eq (char-after p) ?$) (string-match-p "\\`\\\\[()]" (substring text (if (eq (aref text i) ?\\) i (1- i)) (+ i 2)))))))))
         (should (> n 900))
         ;; And back.
         (goto-char (point-min)) (search-forward "Text before the first" nil t)

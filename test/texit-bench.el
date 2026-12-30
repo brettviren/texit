@@ -51,13 +51,34 @@
     (texit-bench-row "100 formulas, one by one" new (if one (* 100 one) "-"))
     (texit-bench-row "100 formulas, one run of LaTeX" new (or all "-"))))
 
+;; The live modes, in an Org file.
+(declare-function texit-edit-mode "texit-edit")
+(declare-function texit-org-export-to-pdf "texit-org")
+(defvar texit-edit--entries)
+(defun texit-bench-org (file)
+  "Time what happens in the Org FILE while it is edited."
+  (require 'org) (require 'texit-org) (require 'texit-edit)
+  (let* ((org-inhibit-startup t) (copy (expand-file-name (file-name-nondirectory file) texit-bench-dir)) export start key move)
+    (copy-file file copy t)
+    (with-current-buffer (find-file-noselect copy)
+      (switch-to-buffer (current-buffer))
+      (setq export (texit-bench-time 1 (texit-org-export-to-pdf)) start (texit-bench-time 1 (texit-edit-mode 1)))
+      (goto-char (/ (point-max) 2)) (re-search-forward "[a-z] [a-z]") (run-hooks 'post-command-hook)
+      (setq key (texit-bench-time 10 (insert "x") (setq this-command 'self-insert-command) (run-hooks 'post-command-hook))
+            move (texit-bench-time 10 (forward-char) (setq this-command 'forward-char) (run-hooks 'post-command-hook)))
+      (texit-edit-mode -1) (set-buffer-modified-p nil))
+    (texit-bench-row (file-name-nondirectory file) export start key move)))
+
 (defun texit-bench-batch ()
   "Command line: DIRECTORY FILES."
   (setq texit-bench-dir (file-name-as-directory (pop command-line-args-left)))
   (princ (format "Loading the kernel: %.3f s\n\nDocuments\n" (texit-bench-time 1 (texit--load-kernel))))
   (texit-bench-row "" "cold" "again" "+ PDF" "after edit" "pdflatex" "3 runs")
-  (dolist (f command-line-args-left) (texit-bench-document f))
+  (dolist (f command-line-args-left) (unless (string-suffix-p ".org" f) (texit-bench-document f)))
   (texit-bench-fragments)
+  (princ "\nOrg, typed into the typeset document\n")
+  (texit-bench-row "" "export PDF" "mode on" "a key" "a move")
+  (dolist (f command-line-args-left) (when (string-suffix-p ".org" f) (texit-bench-org f)))
   (princ "
 cold: with nothing cached, references settled.   again: with the preamble known.
 after edit: a word typed in the middle, and that page drawn as SVG.
