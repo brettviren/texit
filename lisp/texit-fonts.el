@@ -148,8 +148,11 @@ Looks in the document's directory, the bundled files, and the TeX trees."
         (replace-match (if (eq (char-after) ?\n) "" "\n") t t))
       (buffer-string))))
 
+(defvar texit--files-read nil "Files read so far that may change.")
+
 (defun texit--file-source (path)
   "Characters of file PATH as a vector."
+  (unless (string-prefix-p "/usr" path) (cl-pushnew path texit--files-read :test #'equal))
   (let ((c (gethash path texit--file-cache))
         (mt (file-attribute-modification-time (file-attributes path))))
     (if (and c (equal (car c) mt)) (cdr c)
@@ -443,7 +446,8 @@ font units (1000 per em)."
                     (pcase b
                       ((or 0 1 2) (setq stack nil))
                       (6 (let* ((a (args)) (asb (nth 0 a)) (adx (nth 1 a)) (ady (nth 2 a))
-                                (base (texit--glyph-outline t1 (texit--std-name (nth 3 a))))
+                                (base (progn (puthash 'parts (append (list (texit--std-name (nth 3 a)) (texit--std-name (nth 4 a))) (gethash 'parts (aref t1 4))) (aref t1 4))
+                                             (texit--glyph-outline t1 (texit--std-name (nth 3 a)))))
                                 (acc (texit--glyph-outline t1 (texit--std-name (nth 4 a))))
                                 (sbx x))
                            (setq path (append (reverse (texit--shift-outline acc (- (+ sbx adx) asb) ady))

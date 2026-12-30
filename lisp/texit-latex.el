@@ -949,7 +949,7 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
 (defun texit--expand-colspec (toks)
   "Expand *{n}{..} and \\newcolumntype letters in TOKS; return items.
 Items are (CHAR . ARGS) where args are token lists."
-  (let (r tk)
+  (let (r tk (steps 0))
     (cl-flet ((arg () (while (eq (car toks) (texit--tok 10 32)) (pop toks))
                    (let ((x (pop toks)))
                      (if (and x (< x (texit$ CS)) (= (ash x -21) 1))
@@ -961,7 +961,8 @@ Items are (CHAR . ARGS) where args are token lists."
                            (nreverse a))
                        (and x (list x))))))
       (while toks
-        (setq tk (pop toks))
+        (setq tk (pop toks) steps (1+ steps))
+        (when (> steps 2000) (texit--error "This column specification does not end") (setq toks nil))
         (if (>= tk (texit$ CS))
             (let ((m (texit--meaning tk)))
               (if (vectorp m) (setq toks (append (texit--body-toks (aref m 1)) toks))
@@ -1127,8 +1128,10 @@ MATH non-nil for array.  The result includes the final \\cr."
 (defvar texit--labels-new (make-hash-table :test #'equal) "Labels defined in this run.")
 (defvar texit--toc nil "Contents entries of the previous run: (FILE LEVEL TOKS PAGE), in order.")
 (defvar texit--toc-new nil)
-(defvar texit--refs-used nil "Non-nil when this run used \\ref or \\tableofcontents.")
+(defvar texit--refs-used nil "What was looked up: a list of (NAME FIELD VALUE POSITION).
+NAME is a label, `toc' with FIELD the kind of contents, or `cites'.")
 (defvar texit--undefined-refs nil)
+(defvar texit--citations nil "Keys cited so far, most recent first.")
 
 (texit-defp "texit@setlabel" (_)
   ;; \texit@setlabel{name}: value is \@currentlabel
@@ -1138,13 +1141,16 @@ MATH non-nil for array.  The result includes the final \\cr."
       (puthash n e texit--labels-new)
       (texit--tail-append (texit--whatsit 'label e))
       (texit--tail-append (texit--whatsit 'dest (concat "#label:" n))))))
-(defun texit--lookup-label (n)
-  (setq texit--refs-used t)
-  (or (gethash n texit--labels-new) (gethash n texit--labels)))
+(defun texit--lookup-label (n &optional field)
+  "The entry of label N, of which FIELD is going to be used."
+  (let ((e (if (eq field 1) (or (gethash n texit--labels) (gethash n texit--labels-new))
+             (or (gethash n texit--labels-new) (gethash n texit--labels)))))
+    (push (list n (or field 0) (nth (or field 0) e) texit--src-beg) texit--refs-used)
+    e))
 (texit-defx "texit@refvalue" (_)
   ;; \texit@refvalue{index}{name}
   (let* ((k (string-to-number (texit--arg-string))) (n (texit--arg-string))
-         (e (if (= k 1) (progn (setq texit--refs-used t) (or (gethash n texit--labels) (gethash n texit--labels-new))) (texit--lookup-label n))) (v (nth k e)))
+         (e (texit--lookup-label n k)) (v (nth k e)))
     (unless e (cl-pushnew n texit--undefined-refs :test #'equal))
     (setq texit--toks (append (cond ((and e (stringp v)) (texit--str-toks v)) ((and e v) v) (e (texit--str-toks "")) (t (texit--tokenize-at "\\texit@undefref"))) texit--toks))))
 (texit-defp "texit@labeltype" (_) (texit--lset (texit$ U-LABELTYPE) (texit--arg-string)))
@@ -1153,9 +1159,10 @@ MATH non-nil for array.  The result includes the final \\cr."
   (let* ((f (texit--arg-string)) (l (texit--arg-string)) (tx (texit--protected-expand (texit--read-arg))) (e (list f l tx nil)))
     (push e texit--toc-new)
     (texit--tail-append (texit--whatsit 'tocpage e))))
+(declare-function texit--toc-value "texit-session")
 (texit-defp "texit@starttoc" (_)
   (let ((f (texit--arg-string)) r)
-    (setq texit--refs-used t)
+    (push (list 'toc f (texit--toc-value f) texit--src-beg) texit--refs-used)
     (dolist (e texit--toc)
       (when (equal (car e) f)
         (setq r (append r (list (texit--cs "contentsline") (texit--tok 1 ?{)) (texit--str-toks (nth 1 e)) (list (texit--tok 2 ?}) (texit--tok 1 ?{)) (nth 2 e)
@@ -1165,13 +1172,13 @@ MATH non-nil for array.  The result includes the final \\cr."
 (texit-defp "bibliography" (_)
   (let* ((names (split-string (texit--arg-string) "," t "\\s-*"))
          (bbl (cl-some (lambda (n) (texit--find-local (concat n ".bbl"))) (append (list (or (bound-and-true-p texit--jobname) "texit")) names))))
+    (push (list 'cites nil texit--citations texit--src-beg) texit--refs-used)
     (if bbl (texit--open-source (texit--file-source bbl) "bbl")
       (let ((code (texit--make-bbl (delq nil (mapcar (lambda (n) (texit--find-file n '(".bib" ""))) names)))))
         (texit--open-source code "bbl")))))
 (defun texit--find-local (n)
   (let ((f (expand-file-name n (or texit--input-dir default-directory)))) (and (file-readable-p f) f)))
 (declare-function texit--make-bbl "texit-bib")
-(defvar texit--citations nil "Keys cited so far, most recent first.")
 (texit-defp "texit@citekey" (_) (dolist (k (split-string (texit--arg-string) "," t "\\s-*")) (cl-pushnew k texit--citations :test #'equal)))
 (texit-defp "bibliographystyle" (_) (texit--gset (texit$ U-BIBSTYLE) (texit--arg-string)))
 

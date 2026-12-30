@@ -124,6 +124,9 @@
 (defvar texit--errors nil)
 (defvar texit--nerrors 0)
 (defvar texit--steps 0)
+(defcustom texit-time-limit 20
+  "Seconds after which a paragraph that does not end is given up."
+  :type 'number :group 'texit)
 (defvar texit-max-steps 200000000
   "Macro expansions allowed in one run before giving up.")
 (defvar texit--messages nil)
@@ -275,8 +278,7 @@ executed when the primitive occurs as a command."
 (defun texit--error (fmt &rest args)
   "Record a TeX error described by FMT and ARGS, and carry on."
   (setq texit--nerrors (1+ texit--nerrors))
-  (when (> texit--nerrors 2000)
-    (throw 'texit-abort 'too-many-errors))
+  (when (> texit--nerrors 200) (throw 'texit-abort 'errors))
   (push (list (apply #'format fmt args) texit--src-beg texit--src-name texit--pos)
         texit--errors)
   nil)
@@ -753,10 +755,19 @@ SHORT non-nil means a \\par in it is an error, which ends the argument."
         (nbutlast (cdr r))
       r)))
 
+(defvar texit--start-time 0 "When the current chunk was begun.")
+
+(defun texit--check-limits ()
+  "Abort if a document seems to be in a loop."
+  (when (or (> texit--steps texit-max-steps)
+            (> (- (float-time) texit--start-time) texit-time-limit)
+            (and (= 0 (logand texit--steps 262143)) (> (length texit--toks) 8000000)))
+    (throw 'texit-abort 'too-long)))
+
 (defun texit--call-macro (tok m)
   "Expand the call of macro M by token TOK."
   (setq texit--steps (1+ texit--steps))
-  (when (> texit--steps texit-max-steps) (throw 'texit-abort 'too-long))
+  (when (= 0 (logand texit--steps 16383)) (texit--check-limits))
   (let ((n (aref m 0)) (pat (aref m 3)) (body (aref m 1))
         (args nil) (ok t))
     (cond
@@ -1108,7 +1119,8 @@ Sets `texit--vtype' to int, dim, glue, mu, font or toks."
     (let ((tok (texit--next-nonspace)) u v)
       (if (and (>= texit--m (texit$ CS)) (setq u (texit--internal texit--m)))
           (progn
-            (when (memq texit--vtype '(glue mu)) (setq u (aref u 0)))
+            (setq u (pcase texit--vtype ((or 'glue 'mu) (aref u 0)) ((or 'int 'dim) u)
+                      (_ (texit--error "Illegal unit of measure") 65536)))
             (+ (* int u) (/ (* u frac) 65536)))
         (texit--unread-x tok)
         (setq v
