@@ -1,0 +1,17 @@
+Fonts that come with texit
+==========================
+
+The .tfm files are TeX font metrics; the .pfb files are the outlines.  Both are
+unmodified copies of the files that TeX distributions carry.
+
+Computer Modern, the AMS fonts (cm*, eu*, ms*) and the LaTeX line, circle and
+symbol fonts (line*, lcircle*, lasy*)
+    Copyright 1997, 2009 American Mathematical Society.
+    SIL Open Font License 1.1, see OFL.txt.  LaTeX's own fonts are from the
+    same collection.
+
+rsfs5, rsfs7, rsfs10 (Ralph Smith's Formal Script)
+    Made by Ralph Smith; outlines by Taco Hoekwater.  Not under the OFL: they
+    may be copied and used freely, but the terms are those that CTAN lists for
+    the package `rsfs'.  Delete them if that does not suit you: \mathscr then
+    needs them from an installed TeX.

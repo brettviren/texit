@@ -401,9 +401,16 @@ Formats other than PNG need one of the usual conversion programs."
 
 (defun texit--plain-text (toks)
   "TOKS as text without commands."
-  (let ((s (texit--toks-string (cl-remove-if (lambda (x) (and (< x (texit$ CS)) (memq (ash x -21) '(1 2 3)))) toks))))
-    (setq s (replace-regexp-in-string "\\\\numberline *\\([0-9.A-Z]*[0-9A-Z]\\)" "\\1 " s t))
-    (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "\\\\[a-zA-Z@]+ ?\\|\\\\." "" s)))))
+  (let ((nl (texit--cs* "numberline")) (d nil) r)
+    (dolist (x toks)
+      (let ((cat (and (< x (texit$ CS)) (ash x -21))))
+        (cond ((= x nl) (setq d 0))
+              ((eql cat 1) (when d (setq d (1+ d))))
+              ((eql cat 2) (when (and d (= 0 (setq d (1- d)))) (setq d nil) (push (texit--tok 10 ?\s) r)))
+              ((eql cat 3))
+              (t (push x r)))))
+    (let ((s (texit--toks-string (nreverse r))))
+      (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "\\\\[a-zA-Z@]+ ?\\|\\\\." "" s))))))
 
 (provide 'texit-pdf)
 ;;; texit-pdf.el ends here

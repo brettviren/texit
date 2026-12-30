@@ -1,0 +1,19 @@
+#!/bin/bash
+# Run an Emacs that has texit and nothing of your own configuration.
+#
+#   bin/texit-demo                 the tour
+#   bin/texit-demo FILE...         open these files (.org or .tex) with texit
+#   bin/texit-demo --export FILE   write FILE's PDF without opening a window
+#
+# EMACS names the program to run.  Caches go to a directory of their own.
+top=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+emacs=${EMACS:-emacs}
+state=${TMPDIR:-/tmp}/texit-demo-$UID
+mkdir -p "$state"
+export XDG_CACHE_HOME="$state/cache"
+[ -e "$top/lisp/texit.elc" ] || make -C "$top" compile || exit 1
+if [ "$1" = --export ]; then
+    shift; exec "$emacs" -Q --batch -L "$top/lisp" -l texit -f texit-batch "$@"
+fi
+[ $# = 0 ] && set -- "$top/demo/tour.org"
+exec "$emacs" -Q --init-directory "$state" -L "$top/lisp" -l "$top/demo/demo-init.el" "$@"
