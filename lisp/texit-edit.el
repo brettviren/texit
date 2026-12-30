@@ -154,6 +154,7 @@ DROP is space to leave out at the start.  Return (ITEMS TRAILING NOTES)."
               (cl-flet ((draw ()
                           (setq texit--color-stack colors
                                 ops (texit--box-ops (vector 1 (max w 1) h 0 0 (append (nth 2 it) (list (texit--glue-node (vector sp 0 0 0 0)) b)) 0.0 0 0 nil) 0 (+ y0 h))
+                                texit--color-stack texit--colors-after
                                 chars nil min nil)
                           (dolist (o ops)
                             (when (eq (aref o 0) 'char)

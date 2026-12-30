@@ -105,5 +105,36 @@
         (texit-session-update s text)))
     (should (> n 4))))
 
+(defun texit-tests-colors (doc n)
+  "Fill colors of the characters on page N of DOC, in order without repetition."
+  (let (r)
+    (dolist (o (texit--with-session (texit-doc-session doc) (texit--box-ops (nth 1 (nth n (texit-doc-pages doc))))))
+      (when (eq (aref o 0) 'char) (let ((c (aref (aref o 1) 1))) (unless (equal c (car r)) (push c r)))))
+    (nreverse r)))
+
+(ert-deftest texit-color-interrupted ()
+  "A drawing that is given up half way does not color what is drawn later."
+  (let ((red (texit-typeset "\\documentclass{article}\\usepackage{xcolor}\\begin{document}A \\textcolor{red}{red} word.\\end{document}"))
+        (plain (texit-typeset "\\documentclass{article}\\begin{document}Plain.\\end{document}")))
+    (should (equal (texit-tests-colors red 0) '("#000000" "#ff0000" "#000000")))
+    (dotimes (k 3)
+      (let ((n 0) (f (symbol-function 'texit--literal)))
+        (catch 'key
+          (cl-letf (((symbol-function 'texit--literal) (lambda (&rest a) (apply f a) (when (> (setq n (1+ n)) k) (throw 'key nil)))))
+            (texit-page-svg red 0))))
+      (should-not texit--color-stack)
+      (should (equal (texit-tests-colors plain 0) '("#000000"))))))
+
+(ert-deftest texit-color-across-pages ()
+  "Color goes on after a page break and ends where it should."
+  (let ((doc (texit-typeset (concat "\\documentclass{article}\\usepackage{xcolor}\\begin{document}{\\color{red}" (apply #'concat (make-list 700 "words ")) "\\par}\n\nBlack again.\\end{document}"))))
+    (should (= 2 (length (texit-doc-pages doc))))
+    (should (equal (texit-tests-colors doc 1) '("#ff0000" "#000000")))
+    ;; Drawn alone and drawn again it is the same.
+    (should (equal (texit-tests-colors doc 1) '("#ff0000" "#000000")))
+    (should (equal (car (texit-tests-colors doc 0)) "#ff0000"))
+    ;; Red at the end of the first page is not still there after the second.
+    (should (equal (texit-tests-colors doc 1) '("#ff0000" "#000000")))))
+
 (provide 'texit-tests)
 ;;; texit-tests.el ends here

@@ -35,7 +35,8 @@
 (defvar texit--opoint nil "Current point of the path under construction, in bp.")
 (defvar texit--pending-clip nil)
 (defvar texit--resources nil "Resource string of the form being drawn.")
-(defvar texit--color-stack nil)
+(defvar texit--color-stack nil "Colors in effect, innermost first.  Bind it for those at the start of a box.")
+(defvar texit--colors-after nil "What `texit--color-stack' was at the end of the last box drawn.")
 (defvar texit--fill-space nil)
 (defvar texit--link nil "Open link (URI X Y).")
 (defvar texit--write-whatsits nil "Non-nil to execute \\write when walking.")
@@ -370,10 +371,14 @@
 
 (defun texit--box-ops (box &optional x y)
   "Return the drawing operations for BOX, reference point X, Y (default 0, height)."
-  (let ((texit--ops nil) (texit--gs texit--gs0) (texit--gs-stack nil) (texit--opath nil)
+  ;; All that drawing changes is local: it may be interrupted by a key, or
+  ;; end within a color that goes on in the next page.
+  (let ((texit--color-stack texit--color-stack) (texit--opoint nil) (texit--pending-clip nil) (texit--fill-space nil)
+        (texit--ops nil) (texit--gs texit--gs0) (texit--gs-stack nil) (texit--opath nil)
         (texit--link nil) (x (or x 0)) (y (or y (aref box 2))))
     (when texit--color-stack (texit--literal (car texit--color-stack) 0.0 0.0))
     (if (= (aref box 0) 0) (texit--walk-hlist box x y) (texit--walk-vlist box x y))
+    (setq texit--colors-after texit--color-stack)
     (nreverse texit--ops)))
 
 ;;;; Images
