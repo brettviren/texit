@@ -151,7 +151,7 @@ With SPREAD, TARGET is added to the natural width."
 
 (defun texit--whatsit-dim (n)
   "Dimensions (W H D) of whatsit N if it occupies space."
-  (when (memq (aref n 1) '(image xform)) (aref n 3)))
+  (when (memq (aref n 1) '(image xform uchar)) (aref n 3)))
 
 (defun texit--set-glue (box x st0 st1 st2 st3 sh0 shi)
   "Distribute excess X over the glue of BOX."
@@ -284,7 +284,7 @@ With SPREAD, TARGET is added to the natural width."
      ((= texit--mode (texit$ HMODE))
       (texit--tail-append box)
       (setq texit--space-factor 1000))
-     (t (texit--tail-append (vector (texit$ N-NOAD) 0 (cons 'box box) nil nil nil))))))
+     (t (texit--tail-append (vector (texit$ N-NOAD) 0 (cons 'box box) nil nil nil nil))))))
 
 (defun texit--scan-spec ()
   "Scan \"to\"/\"spread\" and the left brace; return (TARGET . SPREAD)."

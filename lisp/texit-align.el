@@ -14,6 +14,11 @@
 
 ;;; Code:
 
+(defvar texit--row-tag nil "Box to set flush right in the row being made, or (left . BOX).")
+(defvar texit--row-bg nil "Color literal for the background of the next row.")
+(defvar texit--cell-bg nil "Color literal for the background of the current cell.")
+(defvar texit--align-pairs nil "Glue to put after the last column of the next alignment, or nil.")
+
 (require 'texit-math)
 
 (defvar texit--align nil)
@@ -56,7 +61,8 @@
                            (t (push tk v) t))))
             (push (vector (nreverse u) (nreverse v) (texit-p "tabskip")) cols)
             (setq n (1+ n))))
-        (setq texit--align (vector (vconcat (nreverse cols)) loop g0 spec 0 nil nil 0 disp texit--align))
+        (setq texit--align (vector (vconcat (nreverse cols)) loop g0 spec 0 nil nil 0 disp texit--align texit--align-pairs)
+              texit--align-pairs nil)
         ;; An inner group confines \tabskip changes to the preamble? TeX does not.
         (let ((e (texit-p "everycr"))) (when e (setq texit--toks (append e texit--toks))))
         (texit--align-peek))))))
@@ -170,7 +176,8 @@
           (texit--end-group)
           (let* ((l (texit--pop-nest)) (b (texit--hpack l)))
             (texit--tail-append (vector (texit$ N-UNSET) (aref b 1) (aref b 2) (aref b 3)
-                                        l (1+ (- c start)) start))
+                                        l (1+ (- c start)) start texit--cell-bg))
+            (setq texit--cell-bg nil)
             (texit--tail-append (texit--glue-node (aref (aref cols c) 2))))
           (if (eq kind 'cr) (texit--fin-row)
             (aset al 4 (1+ c))
@@ -187,11 +194,44 @@
                           n))
                       l)))
     (dolist (n l) (when (= (aref n 0) 13) (setq h (max h (aref n 2)) d (max d (aref n 3)))))
-    (let ((row (vector (texit$ N-HLIST) 0 h d 0 l 0.0 0 0 'unset-row)))
+    (let ((row (vector (texit$ N-HLIST) 0 h d 0 l texit--row-tag texit--row-bg 0 'unset-row)))
+      (setq texit--row-tag nil texit--row-bg nil)
       (texit--append-to-vlist row))
     (dolist (m mig) (texit--tail-append m))
     (let ((e (texit-p "everycr"))) (when e (setq texit--toks (append e texit--toks))))
     (texit--align-peek)))
+
+;; \texit@alignpairs GLUE: use GLUE after the last column of the next \halign,
+;; whichever column of its periodic preamble that is.
+(texit-defp "texit@alignpairs" (_) (setq texit--align-pairs (texit--scan-glue)))
+(texit-defp "texit@rowtag" (_)
+  ;; \texit@rowtag{l or r}<box>
+  (let ((left (equal "l" (texit--plain-string (texit--read-arg)))))
+    (texit--scan-box (lambda (b) (setq texit--row-tag (if left (cons 'left b) b))))))
+
+(defun texit--background (color w h d)
+  "Nodes that paint a rectangle of W, H and D with COLOR and take no space."
+  (list (texit--whatsit 'color 'push color 0) (vector (texit$ N-RULE) w h d)
+        (texit--whatsit 'color 'pop nil 0) (texit--kern-node (- w))))
+
+(defun texit--place-row-tag (tag items width h d box)
+  "Add TAG to a row of ITEMS; return (ITEMS HEIGHT DEPTH)."
+  (if (or (null tag) (floatp tag)) (list items h d)
+    (let* ((left (consp tag)) (b (if left (cdr tag) tag)) (w (aref b 1)) (x 0) (right 0) (x0 nil) (shift 0))
+      (dolist (n items)
+        (cond ((integerp n)) ((= (aref n 0) 10) (setq x (+ x (texit--glue-size box (aref n 1)))))
+              (t (let ((c (aref n 1)) (l (aref n 5)))
+                   (when (and l (cl-some (lambda (k) (or (integerp k) (memq (aref k 0) '(0 1 2 16)))) l))
+                     (let* ((nat (texit--list-width l)) (lead (and (vectorp (car l)) (= (aref (car l) 0) 10))))
+                       (unless x0 (setq x0 (if lead (- (+ x c) nat) x)))
+                       (setq right (max right (if lead (+ x c) (+ x (min c nat)))))))
+                   (setq x (+ x c))))))
+      ;; Too wide for the tag: it goes on a line of its own.
+      (when (if left (< (or x0 width) w) (> right (- width w)))
+        (setq shift (+ d (aref b 2) 131072) d (+ shift (aref b 3))))
+      (list (append items (if left (list (texit--kern-node (- x)) (texit--with b 4 shift) (texit--kern-node (- width w)))
+                            (list (texit--kern-node (- width x w)) (texit--with b 4 shift))))
+            (max h (aref b 2)) (max d (aref b 3))))))
 
 (defun texit--fin-align ()
   "Compute column widths and set all rows."
@@ -210,7 +250,10 @@
                 (let ((e (assq s (aref spans c))))
                   (if e (setcdr e (max (cdr e) (aref n 1)))
                     (push (cons s (aref n 1)) (aref spans c))))))))))
-    (let ((tabs (make-vector nc nil)))
+    (let ((tabs (make-vector nc nil)) (last (1- nc)))
+      (when (aref al 10)
+        (while (and (> last 0) (null (aref w last)) (cl-loop for c from 0 to last never (assq (1+ (- last c)) (aref spans c))))
+          (setq last (1- last))))
       (dotimes (c nc)
         (aset tabs c (aref (aref cols c) 2))
         (if (and (null (aref w c)) (null (aref spans c)))
@@ -218,6 +261,7 @@
           (unless (aref w c)
             ;; Only spanned entries begin here.
             (aset w c 0) (aset tabs c texit--zero-glue)))
+                (when (and (aref al 10) (= c last)) (aset tabs c (aref al 10)))
         (dolist (e (aref spans c))
           (let ((rest (- (cdr e) (aref w c) (aref (aref tabs c) 0))) (s (1- (car e))))
             (when (< (1+ c) nc)
@@ -245,6 +289,8 @@
                              (dotimes (k (1- s))
                                (setq cw (+ cw (texit--glue-size box (aref tabs (+ c k))) (aref w (+ c k 1)))))
                              (setq b (texit--hpack (aref n 4) cw))
+                             (when (aref n 7)
+                               (aset b 5 (append (texit--background (aref n 7) cw h d) (aref b 5))))
                              (aset b 2 h) (aset b 3 d) (aset b 9 'cell)
                              (push b items))))
                        (setq items (nreverse items))
@@ -259,7 +305,9 @@
                                (pop its)
                                (push (texit--glue-node (aref tabs (+ (aref u 6) (aref u 5) -1))) res))))
                          (setq items (nreverse res)))
-                       (vector (texit$ N-HLIST) width h d shift items (aref box 6) (aref box 7) (aref box 8) 'row)))
+                       (when (aref r 7) (setq items (append (texit--background (aref r 7) width h d) items)))
+                       (setq r (texit--place-row-tag (aref r 6) items width h d box))
+                       (vector (texit$ N-HLIST) width (nth 1 r) (nth 2 r) shift (nth 0 r) (aref box 6) (aref box 7) (aref box 8) 'row)))
                     ((and (vectorp r) (= (aref r 0) 2) (= (aref r 1) (texit$ RUNNING)))
                      (if (= shift 0) (texit--with r 1 width)
                        (let ((b (texit--hpack (list (texit--with r 1 width))))) (aset b 4 shift) b)))

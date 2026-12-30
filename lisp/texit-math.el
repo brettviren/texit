@@ -61,8 +61,12 @@
     (when right (push right texit--list))
     (texit--pop-nest)))
 
+(defvar texit--math-start-function #'ignore
+  "Function called before a formula begins, to select math fonts.")
+
 (defun texit--math-shift (tok)
   "Handle math shift token TOK in horizontal mode."
+  (funcall texit--math-start-function)
   (let ((nx (texit--next-plain)))
     (cond
      ((and (< nx (texit$ CS)) (>= nx 0) (= (ash nx -21) 3) (not texit--inner))
@@ -198,7 +202,7 @@
     (when (and (> e 0) (< d (* 2 e)))
       (setq d (/ (- z w e) 2))
       (when (and p (vectorp (car p)) (= 10 (aref (car p) 0))) (setq d 0)))
-    (texit--end-group)
+    ;; The group is still open: \lineskip and so on set in the display count.
     (texit--tail-append (texit--penalty-node pre))
     (if (or (<= (+ d s) pds) left) (setq g1 as g2 bs) (setq g1 ass g2 bss))
     (if (and left (= e 0) a)
@@ -219,6 +223,7 @@
     (dolist (m mig) (texit--tail-append m))
     (texit--tail-append (texit--penalty-node post))
     (when g2 (texit--tail-append (texit--glue-node g2)))
+    (texit--end-group)
     (texit--resume-after-display)))
 
 (defun texit--resume-after-display ()

@@ -1,0 +1,349 @@
+% texit-classes.tex --- standard document classes for texit
+%
+% Copyright (C) 2026 Brett Viren
+% SPDX-License-Identifier: GPL-3.0-or-later
+%
+% The classes article, report, book, letter and friends.  Dimensions agree
+% with those of the standard classes so that line and page breaks do too.
+\catcode`\@=11
+\def\texit@sk#1#2#3#4{#1#2\p@\@plus#3\p@\@minus#4\p@\relax}
+% \texit@dsk{above}{plus}{minus} {short plus} {below short}{plus}{minus}
+\def\texit@dsk#1#2#3#4#5#6#7{\texit@sk\abovedisplayskip{#1}{#2}{#3}%
+  \abovedisplayshortskip\z@\@plus#4\p@\relax
+  \texit@sk\belowdisplayshortskip{#5}{#6}{#7}\belowdisplayskip\abovedisplayskip}
+\def\texit@li#1#2#3#4#5#6{\def\@listi{\leftmargin\leftmargini
+  \texit@sk\topsep{#1}{#2}{#3}\texit@sk\parsep{#4}{#5}{#6}\itemsep\parsep}}
+\def\texit@size#1#2#3{\@setfontsize#1{#2}{#3}}
+% ---------------------------------------------------------------- sizes
+\def\texit@ptsize@x{%
+  \def\@ptsize{0}\def\texit@tw{345}\topskip10\p@\parindent15\p@\footnotesep6.65\p@
+  \def\texit@bkhs{.25in}\def\texit@bkfs{.35in}\marginparpush5\p@
+  \protected\def\normalsize{\texit@size\normalsize\@xpt\@xiipt\texit@dsk{10}25{3}633\let\@listi\@listI}%
+  \protected\def\small{\texit@size\small\@ixpt{11}\texit@dsk{8.5}34{2}422\texit@li422{2}11}%
+  \protected\def\footnotesize{\texit@size\footnotesize\@viiipt{9.5}\texit@dsk{6}24{1}312\texit@li311{2}11}%
+  \protected\def\scriptsize{\texit@size\scriptsize\@viipt\@viiipt}%
+  \protected\def\tiny{\texit@size\tiny\@vpt\@vipt}%
+  \protected\def\large{\texit@size\large\@xiipt{14}}%
+  \protected\def\Large{\texit@size\Large\@xivpt{18}}%
+  \protected\def\LARGE{\texit@size\LARGE\@xviipt{22}}%
+  \protected\def\huge{\texit@size\huge\@xxpt{25}}%
+  \protected\def\Huge{\texit@size\Huge\@xxvpt{30}}%
+  \texit@li824{4}21\let\@listI\@listi
+  \def\@listii{\leftmargin\leftmarginii\labelwidth\leftmarginii\advance\labelwidth-\labelsep
+    \texit@sk\topsep421\texit@sk\parsep211\itemsep\parsep}%
+  \def\@listiii{\leftmargin\leftmarginiii\labelwidth\leftmarginiii\advance\labelwidth-\labelsep
+    \texit@sk\topsep211\parsep\z@\texit@sk\partopsep101\itemsep\topsep}%
+  \texit@sk\partopsep211}
+\def\texit@ptsize@xi{%
+  \def\@ptsize{1}\def\texit@tw{360}\topskip11\p@\parindent17\p@\footnotesep7.7\p@
+  \def\texit@bkhs{.275in}\def\texit@bkfs{.38in}\marginparpush5\p@
+  \protected\def\normalsize{\texit@size\normalsize\@xipt{13.6}\texit@dsk{11}36{3}{6.5}{3.5}3\let\@listi\@listI}%
+  \protected\def\small{\texit@size\small\@xpt\@xiipt\texit@dsk{10}25{3}633\texit@li622{3}21}%
+  \protected\def\footnotesize{\texit@size\footnotesize\@ixpt{11}\texit@dsk{8}24{1}422\texit@li422{2}11}%
+  \protected\def\scriptsize{\texit@size\scriptsize\@viiipt{9.5}}%
+  \protected\def\tiny{\texit@size\tiny\@vipt\@viipt}%
+  \protected\def\large{\texit@size\large\@xiipt{14}}%
+  \protected\def\Large{\texit@size\Large\@xivpt{18}}%
+  \protected\def\LARGE{\texit@size\LARGE\@xviipt{22}}%
+  \protected\def\huge{\texit@size\huge\@xxpt{25}}%
+  \protected\def\Huge{\texit@size\Huge\@xxvpt{30}}%
+  \texit@li935{4.5}21\let\@listI\@listi
+  \def\@listii{\leftmargin\leftmarginii\labelwidth\leftmarginii\advance\labelwidth-\labelsep
+    \texit@sk\topsep{4.5}21\texit@sk\parsep211\itemsep\parsep}%
+  \def\@listiii{\leftmargin\leftmarginiii\labelwidth\leftmarginiii\advance\labelwidth-\labelsep
+    \texit@sk\topsep211\parsep\z@\texit@sk\partopsep101\itemsep\topsep}%
+  \texit@sk\partopsep311}
+\def\texit@ptsize@xii{%
+  \def\@ptsize{2}\def\texit@tw{390}\topskip12\p@\parindent1.5em\footnotesep8.4\p@
+  \def\texit@bkhs{.275in}\def\texit@bkfs{30\p@}\marginparpush7\p@
+  \texit@sk\floatsep{12}24\texit@sk\intextsep{14}44\texit@sk\dblfloatsep{14}24%
+  \protected\def\normalsize{\texit@size\normalsize\@xiipt{14.5}\texit@dsk{12}37{3}{6.5}{3.5}3\let\@listi\@listI}%
+  \protected\def\small{\texit@size\small\@xipt{13.6}\texit@dsk{11}36{3}{6.5}{3.5}3\texit@li935{4.5}21}%
+  \protected\def\footnotesize{\texit@size\footnotesize\@xpt\@xiipt\texit@dsk{10}25{3}633\texit@li622{3}21}%
+  \protected\def\scriptsize{\texit@size\scriptsize\@viiipt{9.5}}%
+  \protected\def\tiny{\texit@size\tiny\@vipt\@viipt}%
+  \protected\def\large{\texit@size\large\@xivpt{18}}%
+  \protected\def\Large{\texit@size\Large\@xviipt{22}}%
+  \protected\def\LARGE{\texit@size\LARGE\@xxpt{25}}%
+  \protected\def\huge{\texit@size\huge\@xxvpt{30}}%
+  \let\Huge\huge
+  \texit@li{10}46{5}{2.5}1\let\@listI\@listi
+  \def\@listii{\leftmargin\leftmarginii\labelwidth\leftmarginii\advance\labelwidth-\labelsep
+    \texit@sk\topsep5{2.5}1\texit@sk\parsep{2.5}11\itemsep\parsep}%
+  \def\@listiii{\leftmargin\leftmarginiii\labelwidth\leftmarginiii\advance\labelwidth-\labelsep
+    \texit@sk\topsep{2.5}11\parsep\z@\texit@sk\partopsep101\itemsep\topsep}%
+  \texit@sk\partopsep322}
+\def\@listiv{\leftmargin\leftmarginiv\labelwidth\leftmarginiv\advance\labelwidth-\labelsep}
+\def\@listv{\leftmargin\leftmarginv\labelwidth\leftmarginv\advance\labelwidth-\labelsep}
+\def\@listvi{\leftmargin\leftmarginvi\labelwidth\leftmarginvi\advance\labelwidth-\labelsep}
+% ---------------------------------------------------------------- options
+\def\texit@paper#1#2{\paperwidth#1\relax\paperheight#2\relax}
+\@namedef{texit@opt@10pt}{\def\texit@pts{x}}
+\@namedef{texit@opt@11pt}{\def\texit@pts{xi}}
+\@namedef{texit@opt@12pt}{\def\texit@pts{xii}}
+\@namedef{texit@opt@8pt}{\def\texit@pts{x}} \@namedef{texit@opt@9pt}{\def\texit@pts{x}}
+\@namedef{texit@opt@letterpaper}{\texit@paper{8.5in}{11in}}
+\@namedef{texit@opt@legalpaper}{\texit@paper{8.5in}{14in}}
+\@namedef{texit@opt@executivepaper}{\texit@paper{7.25in}{10.5in}}
+\@namedef{texit@opt@a4paper}{\texit@paper{210mm}{297mm}}
+\@namedef{texit@opt@a5paper}{\texit@paper{148mm}{210mm}}
+\@namedef{texit@opt@b5paper}{\texit@paper{176mm}{250mm}}
+\@namedef{texit@opt@landscape}{\dimen@\paperwidth\paperwidth\paperheight\paperheight\dimen@}
+\@namedef{texit@opt@oneside}{\@twosidefalse}
+\@namedef{texit@opt@twoside}{\@twosidetrue\@mparswitchtrue}
+\@namedef{texit@opt@onecolumn}{\@twocolumnfalse}
+\@namedef{texit@opt@twocolumn}{\@twocolumntrue}
+\@namedef{texit@opt@titlepage}{\@titlepagetrue}
+\@namedef{texit@opt@notitlepage}{\@titlepagefalse}
+\@namedef{texit@opt@openright}{\@openrighttrue}
+\@namedef{texit@opt@openany}{\@openrightfalse}
+\@namedef{texit@opt@leqno}{\texit@leqnotrue}
+\@namedef{texit@opt@fleqn}{\texit@fleqntrue\mathindent\leftmargini}
+\@namedef{texit@opt@draft}{\overfullrule5\p@}
+\@namedef{texit@opt@openbib}{}
+\newif\iftexit@leqno \newif\iftexit@fleqn
+\def\texit@pts{x}
+\def\texit@options{\@for\texit@o:=\@classoptionslist\do{%
+  \ifcsname texit@opt@\texit@o\endcsname\csname texit@opt@\texit@o\endcsname\fi}}
+% ---------------------------------------------------------------- layout
+\def\texit@layout{%
+  \csname texit@ptsize@\texit@pts\endcsname
+  \@listi
+  \normalsize
+  \normalbaselineskip\baselineskip
+  \texit@sk\smallskipamount311\texit@sk\medskipamount622\texit@sk\bigskipamount{12}44%
+  \if@twocolumn \leftmargini2em \else \leftmargini2.5em \fi
+  \leftmarginii2.2em \leftmarginiii1.87em \leftmarginiv1.7em
+  \if@twocolumn \leftmarginv.5em \leftmarginvi.5em \else \leftmarginv1em \leftmarginvi1em \fi
+  \leftmargin\leftmargini \labelsep.5em \labelwidth\leftmargini \advance\labelwidth-\labelsep
+  \parskip\z@\@plus\p@\relax
+  \texit@geometry}
+\def\texit@geometry{%
+  \headheight12\p@
+  \iftexit@book \headsep\texit@bkhs\footskip\texit@bkfs \else \headsep25\p@\footskip30\p@ \fi
+  \maxdepth.5\topskip
+  \@tempdima\paperwidth \advance\@tempdima-2in
+  \@tempdimb\texit@tw\p@
+  \if@twocolumn
+    \ifdim\@tempdima>2\@tempdimb \textwidth2\@tempdimb \else \textwidth\@tempdima \fi
+    \parindent1em
+  \else
+    \ifdim\@tempdima>\@tempdimb \textwidth\@tempdimb \else \textwidth\@tempdima \fi
+  \fi
+  \@settopoint\textwidth
+  \@tempdima\paperheight \advance\@tempdima-2in \advance\@tempdima-1.5in
+  \divide\@tempdima\baselineskip \@tempcnta\@tempdima
+  \textheight\@tempcnta\baselineskip \advance\textheight\topskip
+  \if@twocolumn\marginparsep10\p@\else
+    \iftexit@book\marginparsep7\p@\else\marginparsep1\ifx\@ptsize\texit@zero1\else0\fi\p@\fi\fi
+  \@tempdima\paperwidth \advance\@tempdima-\textwidth
+  \if@twoside
+    \oddsidemargin.4\@tempdima \advance\oddsidemargin-1in
+    \marginparwidth.6\@tempdima \advance\marginparwidth-\marginparsep \advance\marginparwidth-.4in
+  \else
+    \oddsidemargin.5\@tempdima \advance\oddsidemargin-1in
+    \marginparwidth.5\@tempdima \advance\marginparwidth-\marginparsep \advance\marginparwidth-.8in
+  \fi
+  \ifdim\marginparwidth>2in \marginparwidth2in \fi
+  \@settopoint\oddsidemargin \@settopoint\marginparwidth
+  \evensidemargin\paperwidth \advance\evensidemargin-2in
+  \advance\evensidemargin-\textwidth \advance\evensidemargin-\oddsidemargin
+  \@settopoint\evensidemargin
+  \topmargin\paperheight \advance\topmargin-2in \advance\topmargin-\headheight
+  \advance\topmargin-\headsep \advance\topmargin-\textheight \advance\topmargin-\footskip
+  \topmargin.5\topmargin \@settopoint\topmargin
+  \columnwidth\textwidth \hsize\textwidth \linewidth\textwidth
+  \if@twocolumn \advance\columnwidth-\columnsep \divide\columnwidth\tw@
+    \hsize\columnwidth \linewidth\columnwidth \fi}
+\def\texit@zero{0}
+\newif\iftexit@book
+\arraycolsep5\p@ \tabcolsep6\p@ \arrayrulewidth.4\p@ \doublerulesep2\p@
+\fboxsep3\p@ \fboxrule.4\p@ \bibindent1.5em
+\@beginparpenalty-\@lowpenalty \@endparpenalty-\@lowpenalty \@itempenalty-\@lowpenalty
+% Parameters whose INITEX values LaTeX changes.
+\pretolerance100 \tolerance200 \hbadness1000 \vbadness1000 \linepenalty10
+\hyphenpenalty50 \exhyphenpenalty50 \binoppenalty700 \relpenalty500
+\clubpenalty150 \widowpenalty150 \displaywidowpenalty50 \brokenpenalty100
+\predisplaypenalty10000 \doublehyphendemerits10000 \finalhyphendemerits5000
+\adjdemerits10000 \delimiterfactor901 \delimitershortfall5\p@
+\nulldelimiterspace1.2\p@ \scriptspace.5\p@ \parfillskip\z@\@plus1fil
+\splittopskip10\p@ \maxdepth5\p@ \mag1000 \maxdeadcycles100
+\hfuzz.1\p@ \vfuzz.1\p@ \defaulthyphenchar`\- \defaultskewchar\m@ne
+\uchyph1 \lefthyphenmin2 \righthyphenmin3
+% ---------------------------------------------------------------- lists
+\newcounter{enumi} \newcounter{enumii} \newcounter{enumiii} \newcounter{enumiv}
+\def\theenumi{\@arabic\c@enumi} \def\theenumii{\@alph\c@enumii}
+\def\theenumiii{\@roman\c@enumiii} \def\theenumiv{\@Alph\c@enumiv}
+\def\labelenumi{\theenumi.} \def\labelenumii{(\theenumii)}
+\def\labelenumiii{\theenumiii.} \def\labelenumiv{\theenumiv.}
+\def\p@enumii{\theenumi} \def\p@enumiii{\theenumi(\theenumii)} \def\p@enumiv{\p@enumiii\theenumiii}
+\def\labelitemfont{\normalfont}
+\def\labelitemi{\labelitemfont\textbullet} \def\labelitemii{\labelitemfont\bfseries\textendash}
+\def\labelitemiii{\labelitemfont\textasteriskcentered} \def\labelitemiv{\labelitemfont\textperiodcentered}
+\def\description{\list{}{\labelwidth\z@\itemindent-\leftmargin\let\makelabel\descriptionlabel\texit@runlisthook}}
+\let\enddescription\endlist
+\def\descriptionlabel#1{\hspace\labelsep\normalfont\bfseries#1}
+\def\verse{\let\\\@centercr\list{}{\itemsep\z@\itemindent-1.5em\listparindent\itemindent
+  \rightmargin\leftmargin\advance\leftmargin1.5em}\item\relax}
+\let\endverse\endlist
+\def\quotation{\list{}{\listparindent1.5em\itemindent\listparindent\rightmargin\leftmargin
+  \parsep\z@\@plus\p@}\item\relax}
+\let\endquotation\endlist
+\def\quote{\list{}{\rightmargin\leftmargin}\item\relax}
+\let\endquote\endlist
+% ---------------------------------------------------------------- names
+\def\contentsname{Contents} \def\listfigurename{List of Figures} \def\listtablename{List of Tables}
+\def\refname{References} \def\bibname{Bibliography} \def\indexname{Index} \def\figurename{Figure}
+\def\tablename{Table} \def\partname{Part} \def\chaptername{Chapter} \def\appendixname{Appendix}
+\def\abstractname{Abstract} \def\proofname{Proof} \def\seename{see} \def\alsoname{see also}
+\def\ccname{cc} \def\enclname{encl} \def\pagename{Page}
+% ---------------------------------------------------------------- old font commands
+\DeclareOldFontCommand{\rm}{\normalfont\rmfamily}{\fam\z@}
+\DeclareOldFontCommand{\sf}{\normalfont\sffamily}{\fam8 }
+\DeclareOldFontCommand{\tt}{\normalfont\ttfamily}{\fam9 }
+\DeclareOldFontCommand{\bf}{\normalfont\bfseries}{\fam5 }
+\DeclareOldFontCommand{\it}{\normalfont\itshape}{\fam4 }
+\DeclareOldFontCommand{\sl}{\normalfont\slshape}{\relax}
+\DeclareOldFontCommand{\sc}{\normalfont\scshape}{\relax}
+% ---------------------------------------------------------------- sections
+\newcounter{part} \newcounter{chapter} \newcounter{section}
+\newcounter{subsection}[section] \newcounter{subsubsection}[subsection]
+\newcounter{paragraph}[subsubsection] \newcounter{subparagraph}[paragraph]
+\newcounter{equation} \newcounter{figure} \newcounter{table}
+\def\thepart{\@Roman\c@part}
+\def\thesubsection{\thesection.\@arabic\c@subsection}
+\def\thesubsubsection{\thesubsection.\@arabic\c@subsubsection}
+\def\theparagraph{\thesubsubsection.\@arabic\c@paragraph}
+\def\thesubparagraph{\theparagraph.\@arabic\c@subparagraph}
+\def\section{\@startsection{section}{1}{\z@}{-3.5ex\@plus-1ex\@minus-.2ex}{2.3ex\@plus.2ex}{\normalfont\Large\bfseries}}
+\def\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex\@plus-1ex\@minus-.2ex}{1.5ex\@plus.2ex}{\normalfont\large\bfseries}}
+\def\subsubsection{\@startsection{subsubsection}{3}{\z@}{-3.25ex\@plus-1ex\@minus-.2ex}{1.5ex\@plus.2ex}{\normalfont\normalsize\bfseries}}
+\def\paragraph{\@startsection{paragraph}{4}{\z@}{3.25ex\@plus1ex\@minus.2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\def\subparagraph{\@startsection{subparagraph}{5}{\parindent}{3.25ex\@plus1ex\@minus.2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\def\texit@article@part{\if@noskipsec\leavevmode\fi\par\addvspace{4ex}\@afterindentfalse\secdef\texit@apart\texit@aspart}
+\def\texit@apart[#1]#2{\ifnum\c@secnumdepth>\m@ne\refstepcounter{part}\addcontentsline{toc}{part}{\thepart\hspace{1em}#1}\else\addcontentsline{toc}{part}{#1}\fi
+  {\parindent\z@\raggedright\interlinepenalty\@M\normalfont
+   \ifnum\c@secnumdepth>\m@ne\Large\bfseries\partname\nobreakspace\thepart\par\nobreak\fi
+   \huge\bfseries#2\markboth{}{}\par}\nobreak\vskip3ex\@afterheading}
+\def\texit@aspart#1{{\parindent\z@\raggedright\interlinepenalty\@M\normalfont\huge\bfseries#1\par}\nobreak\vskip3ex\@afterheading}
+\def\texit@book@part{\cleardoublepage\thispagestyle{plain}\null\vfil\secdef\texit@bpart\texit@bspart}
+\def\texit@bpart[#1]#2{\ifnum\c@secnumdepth>-2\relax\refstepcounter{part}\addcontentsline{toc}{part}{\thepart\hspace{1em}#1}\else\addcontentsline{toc}{part}{#1}\fi
+  \markboth{}{}{\centering\interlinepenalty\@M\normalfont\ifnum\c@secnumdepth>-2\relax\huge\bfseries\partname\nobreakspace\thepart\par\vskip20\p@\fi\Huge\bfseries#2\par}\texit@endbpart}
+\def\texit@bspart#1{{\centering\interlinepenalty\@M\normalfont\Huge\bfseries#1\par}\texit@endbpart}
+\def\texit@endbpart{\vfil\newpage}
+\def\@chapapp{\chaptername}
+\def\texit@chapter{\if@openright\cleardoublepage\else\clearpage\fi\thispagestyle{plain}\@afterindentfalse\secdef\@chapter\@schapter}
+\newif\iftexit@numchap
+\def\@chapter[#1]#2{\texit@numchapfalse\ifnum\c@secnumdepth>\m@ne\if@mainmatter\texit@numchaptrue\fi\fi
+  \iftexit@numchap\refstepcounter{chapter}\addcontentsline{toc}{chapter}{\numberline{\thechapter}#1}\else\addcontentsline{toc}{chapter}{#1}\fi
+  \chaptermark{#1}\protected@edef\@currentlabelname{#1}%
+  \if@twocolumn\@topnewpage[\@makechapterhead{#2}]\else\@makechapterhead{#2}\@afterheading\fi}
+\def\@schapter#1{\if@twocolumn\@topnewpage[\@makeschapterhead{#1}]\else\@makeschapterhead{#1}\@afterheading\fi}
+\def\@makechapterhead#1{\vspace*{50\p@}{\parindent\z@\raggedright\normalfont
+  \iftexit@numchap\huge\bfseries\@chapapp\space\thechapter\par\nobreak\vskip20\p@\fi
+  \interlinepenalty\@M\Huge\bfseries#1\par\nobreak\vskip40\p@}}
+\def\@makeschapterhead#1{\vspace*{50\p@}{\parindent\z@\raggedright\normalfont\interlinepenalty\@M\Huge\bfseries#1\par\nobreak\vskip40\p@}}
+% ---------------------------------------------------------------- contents
+\c@secnumdepth3 \c@tocdepth3
+\def\texit@toc@head#1{\section*{#1\@mkboth{\MakeUppercase{#1}}{\MakeUppercase{#1}}}}
+\def\texit@toc@chap#1{\if@twocolumn\@restonecoltrue\onecolumn\else\@restonecolfalse\fi\chapter*{#1\@mkboth{\MakeUppercase{#1}}{\MakeUppercase{#1}}}}
+\def\tableofcontents{\texit@tochead\contentsname\@starttoc{toc}}
+\def\listoffigures{\texit@tochead\listfigurename\@starttoc{lof}}
+\def\listoftables{\texit@tochead\listtablename\@starttoc{lot}}
+\def\texit@tocbold#1#2{\begingroup\parindent\z@\rightskip\@pnumwidth\parfillskip-\@pnumwidth\leavevmode\bfseries
+  \advance\leftskip\@tempdima\hskip-\leftskip#1\nobreak\hfil\nobreak\hb@xt@\@pnumwidth{\hss#2\kern-\p@\kern\p@}\par\endgroup}
+\def\l@part#1#2{\ifnum\c@tocdepth>-2\relax\addpenalty\@secpenalty\addvspace{2.25em\@plus\p@}\@tempdima3em
+  \begingroup\parindent\z@\rightskip\@pnumwidth\parfillskip-\@pnumwidth{\leavevmode\large\bfseries#1\hfil\hb@xt@\@pnumwidth{\hss#2}}\par\nobreak\endgroup\fi}
+\def\texit@asection#1#2{\ifnum\c@tocdepth>\z@\addpenalty\@secpenalty\addvspace{1.0em\@plus\p@}\@tempdima1.5em\texit@tocbold{#1}{#2}\fi}
+\def\l@chapter#1#2{\ifnum\c@tocdepth>\m@ne\addpenalty{-\@highpenalty}\vskip1.0em\@plus\p@\@tempdima1.5em\texit@tocbold{#1}{#2}\penalty\@highpenalty\fi}
+\def\l@figure{\@dottedtocline{1}{1.5em}{2.3em}} \let\l@table\l@figure
+% ---------------------------------------------------------------- floats
+\def\fps@figure{tbp} \def\fps@table{tbp} \def\ext@figure{lof} \def\ext@table{lot}
+\def\fnum@figure{\figurename\nobreakspace\thefigure} \def\fnum@table{\tablename\nobreakspace\thetable}
+\def\figure{\@float{figure}} \let\endfigure\end@float
+\def\table{\@float{table}} \let\endtable\end@float
+\@namedef{figure*}{\texit@dblfloat{figure}} \expandafter\let\csname endfigure*\endcsname\end@float
+\@namedef{table*}{\texit@dblfloat{table}} \expandafter\let\csname endtable*\endcsname\end@float
+\def\texit@dblfloat#1{\@float{#1}}
+% ---------------------------------------------------------------- title
+\def\maketitle{\texit@maketitle}
+\def\texit@maketitle{\par\begingroup\def\thefootnote{\@fnsymbol\c@footnote}%
+  \def\@makefnmark{\rlap{\@textsuperscript{\normalfont\@thefnmark}}}%
+  \long\def\@makefntext##1{\parindent1em\noindent\hb@xt@1.8em{\hss\@textsuperscript{\normalfont\@thefnmark}}##1}%
+  \if@titlepage
+    \titlepage\let\footnotesize\small\let\footnoterule\relax\let\footnote\thanks\null\vfil\vskip60\p@
+    \begin{center}{\LARGE\@title\par}\vskip3em{\large\lineskip.75em\begin{tabular}[t]{c}\@author\end{tabular}\par}\vskip1.5em{\large\@date\par}\end{center}\par
+    \@thanks\vfil\null\endtitlepage
+  \else
+    \if@twocolumn\twocolumn[\@maketitle]\else\newpage\@maketitle\fi\thispagestyle{plain}\@thanks
+  \fi\endgroup\setcounter{footnote}{0}\global\let\@thanks\@empty}
+\def\@maketitle{\newpage\null\vskip2em\begin{center}\let\footnote\thanks{\LARGE\@title\par}\vskip1.5em
+  {\large\lineskip.5em\begin{tabular}[t]{c}\@author\end{tabular}\par}\vskip1em{\large\@date}\end{center}\par\vskip1.5em}
+\def\titlepage{\newpage\thispagestyle{empty}\setcounter{page}\@ne}
+\def\endtitlepage{\newpage\if@twoside\else\setcounter{page}\@ne\fi}
+\def\abstract{\if@titlepage\titlepage\null\vfil\@beginparpenalty\@lowpenalty\begin{center}\bfseries\abstractname\@endparpenalty\@M\end{center}\else
+  \if@twocolumn\section*{\abstractname}\else\small\begin{center}{\bfseries\abstractname\vspace{-.5em}\vspace{\z@}}\end{center}\quotation\fi\fi}
+\def\endabstract{\if@titlepage\par\vfil\null\endtitlepage\else\if@twocolumn\else\endquotation\fi\fi}
+\def\theindex{\twocolumn[\section*{\indexname}]\thispagestyle{plain}\parindent\z@\parskip\z@\@plus.3\p@\relax\let\item\@idxitem}
+\def\endtheindex{\onecolumn} \def\@idxitem{\par\hangindent40\p@} \def\subitem{\@idxitem\hspace*{20\p@}}
+\def\subsubitem{\@idxitem\hspace*{30\p@}} \def\indexspace{\par\vskip10\p@\@plus5\p@\@minus3\p@\relax}
+\def\makeindex{} \def\index#1{\@bsphack\@esphack} \def\glossary#1{\@bsphack\@esphack} \def\makeglossary{} \def\printindex{} \def\see#1#2{\emph{\seename} #1}
+% ---------------------------------------------------------------- page styles
+\def\texit@ps@headings{%
+  \if@twoside
+    \def\ps@headings{\let\@oddfoot\@empty\let\@evenfoot\@empty
+      \def\@evenhead{\thepage\hfil\slshape\leftmark}\def\@oddhead{{\slshape\rightmark}\hfil\thepage}\let\@mkboth\markboth
+      \iftexit@haschapters
+        \def\chaptermark####1{\markboth{\MakeUppercase{\iftexit@numchap\@chapapp\ \thechapter. \ \fi####1}}{}}%
+        \def\sectionmark####1{\markright{\MakeUppercase{\ifnum\c@secnumdepth>\z@\thesection. \ \fi####1}}}%
+      \else
+        \def\sectionmark####1{\markboth{\MakeUppercase{\ifnum\c@secnumdepth>\z@\thesection\quad\fi####1}}{}}%
+        \def\subsectionmark####1{\markright{\ifnum\c@secnumdepth>\@ne\thesubsection\quad\fi####1}}%
+      \fi}%
+  \else
+    \def\ps@headings{\let\@oddfoot\@empty\def\@oddhead{{\slshape\rightmark}\hfil\thepage}\let\@mkboth\markboth
+      \iftexit@haschapters\def\chaptermark####1{\markright{\MakeUppercase{\iftexit@numchap\@chapapp\ \thechapter. \ \fi####1}}}%
+      \else\def\sectionmark####1{\markright{\MakeUppercase{\ifnum\c@secnumdepth>\m@ne\thesection\quad\fi####1}}}\fi}%
+  \fi}
+\def\ps@myheadings{\let\@oddfoot\@empty\let\@evenfoot\@empty\def\@evenhead{\thepage\hfil\slshape\leftmark}\def\@oddhead{{\slshape\rightmark}\hfil\thepage}\let\@mkboth\@gobbletwo\let\chaptermark\@gobble\let\sectionmark\@gobble}
+\newif\iftexit@haschapters
+\pagenumbering{arabic}\gdef\thepage{\@arabic\c@page}
+% ---------------------------------------------------------------- the classes
+\def\texit@common{\texit@options\texit@layout\texit@ps@headings\if@twoside\let\@textbottom\relax\flushbottom\else\raggedbottom\fi\if@twocolumn\flushbottom\sloppy\fi}
+\def\texit@cls@article{\texit@haschaptersfalse\texit@bookfalse
+  \texit@common
+  \let\part\texit@article@part \let\texit@tochead\texit@toc@head \let\l@section\texit@asection
+  \def\l@subsection{\@dottedtocline{2}{1.5em}{2.3em}}\def\l@subsubsection{\@dottedtocline{3}{3.8em}{3.2em}}%
+  \def\l@paragraph{\@dottedtocline{4}{7.0em}{4.1em}}\def\l@subparagraph{\@dottedtocline{5}{10em}{5em}}%
+  \def\appendix{\par\setcounter{section}{0}\setcounter{subsection}{0}\gdef\thesection{\@Alph\c@section}}%
+  \pagestyle{plain}}
+\def\texit@chapters{\texit@haschapterstrue
+  \c@secnumdepth2 \c@tocdepth2
+  \let\part\texit@book@part \let\chapter\texit@chapter \let\texit@tochead\texit@toc@chap
+  \def\thechapter{\@arabic\c@chapter}\def\thesection{\thechapter.\@arabic\c@section}%
+  \@addtoreset{section}{chapter}\@addtoreset{equation}{chapter}\@addtoreset{figure}{chapter}\@addtoreset{table}{chapter}\@addtoreset{footnote}{chapter}%
+  \def\theequation{\ifnum\c@chapter>\z@\thechapter.\fi\@arabic\c@equation}%
+  \def\thefigure{\ifnum\c@chapter>\z@\thechapter.\fi\@arabic\c@figure}%
+  \def\thetable{\ifnum\c@chapter>\z@\thechapter.\fi\@arabic\c@table}%
+  \def\l@section{\@dottedtocline{1}{1.5em}{2.3em}}\def\l@subsection{\@dottedtocline{2}{3.8em}{3.2em}}\def\l@subsubsection{\@dottedtocline{3}{7.0em}{4.1em}}%
+  \def\l@paragraph{\@dottedtocline{4}{10em}{5em}}\def\l@subparagraph{\@dottedtocline{5}{12em}{6em}}%
+  \def\texit@bibhead{\chapter*{\bibname}}%
+  \def\appendix{\par\setcounter{chapter}{0}\setcounter{section}{0}\gdef\@chapapp{\appendixname}\gdef\thechapter{\@Alph\c@chapter}}}
+\def\texit@cls@report{\texit@bookfalse\texit@chapters\@titlepagetrue\@openrightfalse\texit@common\pagestyle{plain}}
+\def\texit@cls@book{\texit@booktrue\texit@chapters\@titlepagetrue\@openrighttrue\@twosidetrue\texit@common\pagestyle{headings}%
+  \def\frontmatter{\cleardoublepage\@mainmatterfalse\pagenumbering{roman}}\def\mainmatter{\cleardoublepage\@mainmattertrue\pagenumbering{arabic}}\def\backmatter{\if@openright\cleardoublepage\else\clearpage\fi\@mainmatterfalse}}
+\def\texit@cls@minimal{\textwidth6.5in\textheight8.9in\texit@options\csname texit@ptsize@x\endcsname\normalsize\columnwidth\textwidth\pagestyle{empty}}
+\let\texit@cls@proc\texit@cls@article \let\texit@cls@ltxdoc\texit@cls@article
+\def\texit@cls@scrartcl{\texit@cls@article} \let\texit@cls@scrreprt\texit@cls@report \let\texit@cls@scrbook\texit@cls@book \let\texit@cls@extarticle\texit@cls@article \let\texit@cls@amsart\texit@cls@article \let\texit@cls@memoir\texit@cls@book
+\def\texit@cls@standalone{\texit@cls@article\pagestyle{empty}\parindent\z@\def\texit@standalone{1}\topskip\z@}
+% Letters.
+\def\texit@cls@letter{\texit@cls@article\parskip.7em\parindent\z@\topmargin-\headheight\advance\topmargin.2in
+  \let\name\texit@l@name\let\signature\texit@l@sig\let\address\texit@l@addr\let\opening\texit@l@open\let\closing\texit@l@close\let\letter\texit@l@letter\let\endletter\texit@l@end}
+\def\texit@l@name#1{\def\fromname{#1}}\def\texit@l@sig#1{\def\fromsig{#1}}\def\texit@l@addr#1{\def\fromaddress{#1}}
+\let\fromname\@empty\let\fromsig\@empty\let\fromaddress\@empty \newdimen\longindentation \newdimen\indentedwidth
+\def\texit@l@letter#1{\newpage\setcounter{page}\@ne\longindentation.5\textwidth\indentedwidth.5\textwidth\def\texit@l@to{#1}}
+\def\texit@l@end{\par\vfil}
+\def\texit@l@open#1{\ifx\@empty\fromaddress{\raggedleft\@date\par}\else{\raggedleft\begin{tabular}{l@{}}\ignorespaces\fromaddress\\*[2\parskip]\@date\end{tabular}\par}\fi\vspace{2\parskip}{\raggedright\texit@l@to\par}\vspace{2\parskip}#1\par\nobreak}
+\def\texit@l@close#1{\par\nobreak\vspace{\parskip}\noindent\hspace*{\longindentation}\parbox{\indentedwidth}{\raggedright\ignorespaces#1\\[6\medskipamount]\ifx\@empty\fromsig\fromname\else\fromsig\fi\strut}\par}
+\def\cc#1{\par\noindent\parbox[t]{\textwidth}{\@hangfrom{\normalfont\ccname: }\ignorespaces#1\strut}\par}\def\encl#1{\par\noindent\parbox[t]{\textwidth}{\@hangfrom{\normalfont\enclname: }\ignorespaces#1\strut}\par}\def\ps{\par\startbreaks}\let\startbreaks\relax\let\stopbreaks\relax
+\texit@paper{8.5in}{11in}\texit@layout\texit@basecolors

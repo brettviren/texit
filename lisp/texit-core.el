@@ -132,6 +132,7 @@
 (defvar texit--list nil "Current list of nodes, most recent first.")
 (defvar texit--vfiles (make-hash-table :test #'equal) "Virtual output files.")
 (defvar texit--in-csname 0)
+(defvar texit--jobname "texit" "Value of \\jobname.")
 (defvar texit--fonts (make-vector 256 nil) "All loaded fonts.")
 (defvar texit--nfonts 0)
 (defvar texit--streams-in (make-vector 32 nil))
@@ -1341,7 +1342,7 @@ Return a vector [WIDTH STRETCH STRETCH-ORDER SHRINK SHRINK-ORDER]."
     (texit--unread (+ (texit$ CS) i))))
 
 (texit-defx "jobname" (_tok)
-  (setq texit--toks (texit--str-toks "texit" texit--toks)))
+  (setq texit--toks (texit--str-toks texit--jobname texit--toks)))
 (texit-defx "fontname" (_tok)
   (let* ((f (texit--scan-font)) (font (aref texit--fonts f)))
     (setq texit--toks
