@@ -54,6 +54,9 @@
 (defvar texit--pb-colors nil "Color stack at the top of the next page, innermost first.")
 (defvar texit--pb-head nil "Longtable head and foot in effect: (HEAD . FOOT).")
 (defvar texit--pb-span nil "Boxes that span all columns at the top of the page.")
+(defvar texit--pb-forcing nil "Non-nil while \\clearpage makes pages of floats.")
+(defvar texit--pb-column 0 "Number of the column being filled, from 0.")
+(defvar texit--pb-end nil "Non-nil if the other columns of the page stay empty.")
 (defvar texit--pb-queue nil "Page commands to run when the current page is finished.")
 
 (defun texit--float-ok-p (f letter)
@@ -125,11 +128,16 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                (when (and (not bot-only) (ok "t" topnum toproom top) (not (same-type f mid)) (not (same-type f bot)))
                  (setq toproom (- toproom (add top)) topnum (1- (max topnum 1)) top (append top (list f))))
                (when (and (not in) (ok "b" botnum botroom bot))
-                 (setq botroom (- botroom (add bot)) botnum (1- (max botnum 1)) bot (append bot (list f)))))
+                 (setq botroom (- botroom (add bot)) botnum (1- (max botnum 1)) bot (append bot (list f))
+                       ;; As in LaTeX, the text above it may not hang into it.
+                       maxdepth 0 h (+ h d) d 0)))
              in))
          (text-min (f) (if (string-search "!" (aref f 3)) 0 textmin))
          (enough-p (f) (or (> colnum 0) (string-search "!" (aref f 3))))
          (only-p (f) (equal (replace-regexp-in-string "!" "" (aref f 3)) "p"))
+         ;; With no room for text the column has only floats: \@emptycol.
+         (full-p () (and (> used 0) (< (- height used) (* 1.5 (aref (texit-p "baselineskip") 0)))))
+         (close-column () (setq texit--pb-rest (append (list (texit--vpack nil) (texit--glue-node [0 65536 1 0 0]) (texit--penalty-node -10000)) texit--pb-rest)))
          ;; A float left from before, at the start of a column: \@addtonextcol.
          (place-later (f)
            (let ((req (+ (texit--box-height (aref f 4)) (text-min f))))
@@ -174,10 +182,12 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                (setq least c best (list page rest notes texit--pb-held)))
              (when (or (>= c 100000000) (<= p -10000)) (setq done t forced (<= p -10000))))))
       ;; Floats from earlier pages: a page of floats, or some at the top.
-      (when texit--pb-deferred
+      (when (and texit--pb-deferred (not texit--pb-forcing))
         (let ((l texit--pb-deferred))
           (setq fp (texit--float-column l height (* height (texit--macro-number "floatpagefraction" .5)) nil))
-          (unless fp (setq texit--pb-deferred nil) (mapc #'place-later l))))
+          (unless fp
+            (setq texit--pb-deferred nil) (mapc #'place-later l)
+            (when (full-p) (close-column)))))
       (if fp
           (progn (setq texit--pb-deferred (cdr fp) texit--pb-held notes)
                  (list (texit--float-page (car fp))))
@@ -215,7 +225,8 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                     (setq skip t)))
                  ((= ty 8)
                   (pcase (aref n 1)
-                    ('float (setq skip t) (place n))
+                    ('float (setq skip 'done) (pop texit--pb-rest)
+                            (let ((u used)) (place n) (when (and (> used u) (full-p)) (close-column))))
                     ('mpar (unless boxes (first-box [2 0 0 0])))
                     ('clearpage
                      (pop texit--pb-rest)
@@ -225,13 +236,16 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
                        (setq texit--pb-deferred (append top bot texit--pb-deferred) top nil bot nil))
                      (cond ((or boxes notes)
                             (push (texit--glue-node [0 65536 1 0 0]) page)
-                            (setq best (list page (if (or texit--pb-deferred texit--pb-held) (cons n texit--pb-rest) texit--pb-rest) notes texit--pb-held) done t))
+                            (if (or texit--pb-deferred texit--pb-held) (push n texit--pb-rest) (setq texit--pb-end t))
+                            (setq best (list page texit--pb-rest notes texit--pb-held) done t))
                            (texit--pb-deferred
                             ;; Force the rest out, whatever its placement says.
-                            (push n texit--pb-rest)
+                            (push n texit--pb-rest) (setq texit--pb-forcing t)
                             (let ((c (texit--float-column texit--pb-deferred height 0 t)))
                               (setq texit--pb-deferred (cdr c)
-                                    best (list (reverse (texit--float-page (car c))) texit--pb-rest nil nil) boxes t done t)))))
+                                    best (list (reverse (texit--float-page (car c))) texit--pb-rest nil nil) boxes t done t)))
+                           (t (setq texit--pb-forcing nil)
+                              (when (> texit--pb-column 0) (setq texit--pb-end t best (list nil texit--pb-rest nil nil) done t)))))
                     ('cleardouble
                      ;; At the top of an even page: leave it empty.
                      (setq skip t)
@@ -254,7 +268,7 @@ Return (BODY-NODES . EMPTY) where EMPTY is non-nil if there is nothing in it."
         (let* ((pg (nth 0 best)) (r (nth 1 best)) (notes (nth 2 best)))
           (when (and (null pg) (null r) (not forced)) (setq r nil))
           ;; Nothing fits: take one item, or we never finish.
-          (when (and (null (cl-find-if (lambda (n) (and (vectorp n) (<= (aref n 0) 2))) pg)) r (not (nth 0 best)) (not top))
+          (when (and (null (cl-find-if (lambda (n) (and (vectorp n) (<= (aref n 0) 2))) pg)) r (not (nth 0 best)) (not top) (not texit--pb-end))
             (let (x) (while (and r (progn (setq x (pop r)) (push x pg) (not (and (vectorp x) (<= (aref x 0) 2))))))))
           (setq texit--pb-rest r texit--pb-held (nth 3 best))
           (when (and texit--pb-head r) (setq pg (append (reverse (cdr texit--pb-head)) pg)))
@@ -363,19 +377,20 @@ Return nodes for the vertical list."
 (defun texit--build-pages (nodes)
   "Cut the vertical list NODES into pages and push them on `texit--pages'."
   (let ((texit--pb-rest nodes) (texit--pb-deferred nil) (texit--pb-held nil) (texit--pb-colors nil) (texit--pb-head nil)
-        (texit--footrule-cache nil) (texit--marks nil) (fn 0) (guard 0))
+        (texit--pb-forcing nil) (texit--footrule-cache nil) (texit--marks nil) (fn 0) (guard 0))
     ;; Number the floats so that their order can be restored.
     (setq texit--pb-rest (mapcar (lambda (n) (if (and (vectorp n) (= (aref n 0) 8) (eq (aref n 1) 'float)) (vconcat n (list (setq fn (1+ fn)))) n)) nodes))
     (while (and (or texit--pb-rest texit--pb-deferred texit--pb-held) (< guard 20000))
       (setq guard (1+ guard))
       (unless texit--pb-rest (setq texit--pb-rest (list (texit--whatsit 'clearpage))))
       (catch 'texit-relayout
-        (let* ((texit--pb-span nil) (n (texit--columns)) (height (texit--dimcs "textheight")) (extra (texit--macro-number "texit@extraheight" 0)) (cw (texit--dimcs "columnwidth")) (sep (texit--dimcs "columnsep"))
+        (let* ((texit--pb-span nil) (texit--pb-end nil) (texit--pb-column 0) (n (texit--columns)) (height (texit--dimcs "textheight")) (extra (texit--macro-number "texit@extraheight" 0)) (cw (texit--dimcs "columnwidth")) (sep (texit--dimcs "columnsep"))
                flush cols (empty t) (all nil))
           (setq height (+ height (round (* 65536 extra))))
           (when (<= height 0) (setq height (* 65536 600)))
           (dotimes (i n)
-            (when (or (= i 0) texit--pb-rest texit--pb-deferred texit--pb-held)
+            (setq texit--pb-column i)
+            (when (or (= i 0) (and (not texit--pb-end) (or texit--pb-rest texit--pb-deferred texit--pb-held)))
               (let* ((h (- height (if (= i 0) 0 (cl-reduce #'+ (mapcar #'texit--box-height texit--pb-span))))) (r (texit--build-column h)))
                 (setq h (- height (cl-reduce #'+ (mapcar #'texit--box-height texit--pb-span))))
                 (unless (cdr r) (setq empty nil))
