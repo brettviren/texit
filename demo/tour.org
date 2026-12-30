@@ -1,0 +1,61 @@
+#+title: A tour of texit
+#+author: texit
+#+date:
+#+options: toc:nil num:nil
+#+latex_header: \usepackage{tikz}
+
+* What you are looking at
+This is an Org file in Emacs. Nothing but Emacs is running: the formulas,
+the pages and the pictures are typeset by Lisp. These keys belong to the demo.
+
+| Key | What it does                                   |
+|-----+------------------------------------------------|
+| F6  | formulas typeset in the text (on now)          |
+| F7  | the pages beside the text, as you type         |
+| F8  | type into the typeset document itself          |
+| F9  | write a PDF and open it                        |
+
+* Formulas in the text
+Put the cursor into a formula like $e^{i\pi} + 1 = 0$ and its source appears.
+Change something, leave, and it is typeset again. Larger ones work as well.
+
+\begin{equation}
+\label{eq:gauss}
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+\end{equation}
+
+\begin{align}
+\nabla\cdot\mathbf{E} &= \frac{\rho}{\varepsilon_0} & \nabla\cdot\mathbf{B} &= 0 \\
+\nabla\times\mathbf{E} &= -\frac{\partial\mathbf{B}}{\partial t} &
+\nabla\times\mathbf{B} &= \mu_0\mathbf{J} + \mu_0\varepsilon_0\frac{\partial\mathbf{E}}{\partial t}
+\end{align}
+
+* Side by side
+Press F7. The pages follow the cursor, and a click on a page brings you to its
+source. Type here: the lines are broken anew with every key, by TeX's rules.
+
+* In the typeset document
+Press F8. Now this buffer /is/ the typeset document. Type into this paragraph.
+Then move into $\sum_{k=1}^n k = \frac{n(n+1)}{2}$ and see its source in a small
+frame, where you can change it while the page changes with it. The same goes for
+*bold words*, the table above, equation \eqref{eq:gauss} and this program:
+
+#+begin_src python
+def gauss(n):
+    return n * (n + 1) // 2
+#+end_src
+
+* Packages
+TikZ is read from your TeX distribution, if there is one.
+
+\begin{tikzpicture}[scale=0.9]
+\draw[->] (-0.2,0) -- (6.6,0) node[right] {$x$};
+\draw[->] (0,-1.2) -- (0,1.3) node[above] {$y$};
+\draw[thick,blue] plot[domain=0:6.28,samples=60] (\x,{sin(\x r)}) node[above right] {$\sin x$};
+\draw[thick,red] plot[domain=0:6.28,samples=60] (\x,{cos(\x r)}) node[above] {$\cos x$};
+\end{tikzpicture}
+
+* More to open
+- [[file:paper.org]], a short paper with footnotes, tables and references
+- [[file:article.tex]], the same keys in a LaTeX buffer
+- [[file:../test/large.org]], 58 pages, to see that it stays quick

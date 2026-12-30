@@ -159,16 +159,32 @@ names get -1, -2 and so on.  Return the list of files written."
                do (if (eq format 'svg) (let ((coding-system-for-write 'utf-8)) (write-region (texit-page-svg doc i) nil f nil 'silent))
                     (texit-png-write (texit-doc-session doc) (nth 1 p) f))))))
 
+(declare-function texit-org-export-to-html "texit-org")
+(declare-function org-export-as "ox")
+
+(defun texit--batch-org (file format)
+  "LaTeX for the Org FILE, or nil if it was written as FORMAT html."
+  (require 'texit-org)
+  (with-current-buffer (let ((enable-local-variables :safe)) (find-file-noselect file))
+    (if (eq format 'html) (ignore (texit-org-export-to-html))
+      (substring-no-properties (org-export-as 'texit)))))
+
 (defun texit-batch ()
   "Typeset the files named on the command line.
-Use: emacs --batch -l texit -f texit-batch [--format=pdf|svg|png] FILES."
+Use: emacs --batch -l texit -f texit-batch [--format=pdf|svg|png|html] FILES.
+The files are LaTeX or Org; html is for Org only."
   (let ((format 'pdf) (bad nil))
     (dolist (a command-line-args-left)
       (if (string-match "\\`--format=\\(.*\\)" a) (setq format (intern (match-string 1 a)))
-        (let* ((t0 (float-time)) (doc (texit-typeset (texit--file-text a) :file a)) (out (texit-write doc format (concat (file-name-sans-extension a) "." (symbol-name format)))))
-          (dolist (e (texit-doc-errors doc)) (setq bad t)
-                  (message "%s:%s: %s" (or (nth 2 e) a) (if (nth 1 e) (1+ (cl-count ?\n (texit-session-text (texit-doc-session doc)) :end (min (nth 1 e) (length (texit-session-text (texit-doc-session doc)))))) "?") (car e)))
-          (message "%s: %d pages, %.2f s -> %s" a (length (texit-doc-pages doc)) (- (float-time) t0) (string-join out " ")))))
+        (let* ((t0 (float-time)) (name (file-name-sans-extension a)) (org (string-suffix-p ".org" a))
+               (text (if org (texit--batch-org a format) (texit--file-text a)))
+               (doc (and text (texit-typeset text :file (if org (expand-file-name (concat name ".tex")) a))))
+               (out (if doc (texit-write doc format (format "%s.%s" name format)) (list (concat name ".html")))))
+          (dolist (e (and doc (texit-doc-errors doc)))
+            (setq bad t)
+            (let ((src (texit-session-text (texit-doc-session doc))))
+              (message "%s:%s: %s" (or (nth 2 e) (if org (concat a " (as LaTeX)") a)) (if (nth 1 e) (1+ (cl-count ?\n src :end (min (nth 1 e) (length src)))) "?") (car e))))
+          (message "%s: %s%.2f s -> %s" a (if doc (format "%d pages, " (length (texit-doc-pages doc))) "") (- (float-time) t0) (string-join out " ")))))
     (setq command-line-args-left nil)
     (kill-emacs (if bad 1 0))))
 

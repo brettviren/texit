@@ -5,7 +5,11 @@ ELC := $(EL:.el=.elc)
 .PHONY: all compile test clean demo bench
 all: compile
 
-compile: $(ELC)
+compile: $(ELC) lisp/texit-autoloads.el
+
+lisp/texit-autoloads.el: $(EL)
+	$(EMACS) -Q --batch --eval '(loaddefs-generate "lisp" "$(abspath $@)")'
+	touch $@
 
 # A file is compiled again when one that it requires is: macros and the layout
 # of structures are compiled into what uses them.
@@ -41,4 +45,4 @@ demo: compile
 	bin/texit-demo
 
 clean:
-	rm -f lisp/*.elc
+	rm -f lisp/*.elc lisp/texit-autoloads.el

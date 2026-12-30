@@ -1,0 +1,54 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,graphicx}
+\newtheorem{theorem}{Theorem}
+\newcommand{\R}{\mathbb{R}}
+\title{Heat on a Rod}
+\author{A. Student\thanks{With texit's help.}}
+\date{1 May 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Press F6 for typeset formulas, F7 for the pages beside the source and F8 to
+type into the typeset article.
+\end{abstract}
+
+\section{The equation}\label{sec:eq}
+The temperature $u(x,t)$ of a thin rod obeys
+\begin{equation}\label{eq:heat}
+  \frac{\partial u}{\partial t} = \alpha\,\frac{\partial^2 u}{\partial x^2},
+  \qquad 0 < x < L .
+\end{equation}
+With both ends kept at zero, separating the variables in~\eqref{eq:heat} gives
+\begin{equation}\label{eq:sum}
+  u(x,t) = \sum_{n=1}^{\infty} b_n \sin\frac{n\pi x}{L}\,
+           e^{-\alpha (n\pi/L)^2 t} .
+\end{equation}
+
+\begin{theorem}\label{th:decay}
+If $u(\cdot,0) \in L^2(0,L)$, then $\|u(\cdot,t)\| \le e^{-\alpha\pi^2 t/L^2}\,\|u(\cdot,0)\|$.
+\end{theorem}
+
+\section{Examples}
+Theorem~\ref{th:decay} is sharp for the first mode. Table~\ref{tab:mat} lists
+materials\footnote{At room temperature.} for which
+\begin{itemize}
+\item the diffusivity $\alpha$ is known well, and
+\item the rod is \emph{long}: its length is much more than its width.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+Material & $\alpha$ in mm$^2$/s \\ \hline
+Copper & 111 \\
+Iron & 23 \\
+Glass & 0.34 \\ \hline
+\end{tabular}
+\caption{Thermal diffusivity.}\label{tab:mat}
+\end{table}
+
+\begin{verbatim}
+u[i] += alpha*dt/dx**2 * (u[i+1] - 2*u[i] + u[i-1])
+\end{verbatim}
+\end{document}
