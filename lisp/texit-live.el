@@ -110,7 +110,7 @@ PAGE counts from 0; X and Y are in sp from the top left corner of the page."
     (texit-doc-settle doc n)
     (dolist (o (texit-doc-page-ops doc n))
       (when (and (eq (aref o 0) 'char) (> (ash (aref o 4) -20) 0))
-        (let* ((dy (let ((b (aref o 3))) (cond ((< y (- b 450000)) (- b 450000 y)) ((> y (+ b 150000)) (- y b 150000)) (t 0)))) (dx (- x (aref o 2))) (d (+ (* 5 (abs dy)) (if (>= dx 0) dx (* -3 dx)))))
+        (let* ((dy (let ((b (aref o 3))) (cond ((< y (- b 450000)) (- b 450000 y)) ((> y (+ b 150000)) (- y b 150000)) (t 0)))) (dx (- x (aref o 2))) (d (+ (* 5 (abs dy)) (if (>= dx 0) dx (- 650000 dx)))))
           (when (or (null bd) (< d bd)) (setq bd d r (ash (aref o 4) -20))))))
     r))
 
@@ -276,10 +276,12 @@ PAGE counts from 0; X and Y are in sp from the top left corner of the page."
 (defun texit-view-previous-page (&optional n) "Go N pages back." (interactive "p") (texit-view-next-page (- (or n 1))))
 
 (defun texit-view-goto-source (&optional pos x y)
-  "Go to the source of what is at POS (default point), X, Y pixels into its line."
+  "Go to the source of what is at POS (default point).
+X and Y are pixels from the top left corner of the page that POS is on, by
+default those of the line at POS."
   (interactive)
   (let* ((pos (or pos (point))) (page (get-text-property pos 'texit-page)) (strip (or (get-text-property pos 'texit-strip) 0)) (k (car texit-view--layout))
-         (i (and page (texit-doc-source-at texit-view--doc page (round (* 65536 (/ (or x (/ (nth 1 texit-view--layout) 3)) k))) (round (* 65536 (/ (+ (* strip (nth 3 texit-view--layout)) (or y 5)) k)))))))
+         (i (and page (texit-doc-source-at texit-view--doc page (round (* 65536 (/ (or x (/ (nth 1 texit-view--layout) 3)) k))) (round (* 65536 (/ (or y (+ (* strip (nth 3 texit-view--layout)) 5)) k)))))))
     (when (and i (buffer-live-p texit-view--source))
       (let ((p (with-current-buffer texit-view--source (texit-map-near texit--map i))))
         (when p
@@ -295,6 +297,8 @@ PAGE counts from 0; X and Y are in sp from the top left corner of the page."
   (let* ((s (event-start event)) (w (posn-window s)))
     (when (windowp w)
       (with-current-buffer (window-buffer w)
+        ;; Lines are slices of the image of a page, but Emacs counts from the
+        ;; corner of the whole image.
         (let* ((pos (posn-point s)) (xy (posn-object-x-y s)) (img (posn-image s)))
           (when (numberp pos) (select-window w) (texit-view-goto-source pos (and img (car xy)) (and img (cdr xy)))))))))
 

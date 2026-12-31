@@ -129,6 +129,29 @@
         (should (string-search (cdr c) s))
         (should-not (string-search "hidden" s))))))
 
+(ert-deftest texit-live-click ()
+  "A click on a word leads to it, wherever on a page it is."
+  (dolist (f '("../demo/paper.org" "cases/article-1.tex"))
+    (texit-live-tests-with f
+      (switch-to-buffer (current-buffer))
+      (let ((src (current-buffer)) (view (texit-live--make-view)) (n 0) (tops nil))
+        (unwind-protect
+            (let* ((doc (texit-buffer-doc)) (map texit--map))
+              (with-current-buffer view (setq texit-view--zoom 2.0) (texit-view--set doc))
+              (goto-char (point-min))
+              (while (re-search-forward "^[A-Za-z]+,? \\([a-z]\\{3,\\}\\)\\>" nil t)
+                (let* ((b (match-beginning 1)) (e (match-end 1)) (l (texit-doc-locate doc (texit-map-from-buffer map b))) (win (get-buffer-window view)))
+                  (cl-destructuring-bind (page x y) l
+                    (let* ((px (round (* 2 (/ (+ x 100000) 65536.0)))) (py (round (* 2 (/ (- y 100000) 65536.0))))
+                           (pos (with-current-buffer view (1+ (texit-view--position page (- y 100000))))))
+                      ;; As Emacs has it, from the corner of the whole image.
+                      (save-excursion (texit-view-click `(mouse-1 (,win ,pos (0 . 0) 0 nil ,pos (0 . 0) (image) (,px . ,py) (1 . 1))))
+                                      (with-current-buffer src (should (<= b (window-point (get-buffer-window src)) e))))
+                      (select-window (get-buffer-window src)) (goto-char e)
+                      (setq n (1+ n)) (push py tops)))))
+              (should (> n 2)) (should (> (apply #'max tops) 600)))
+          (kill-buffer view))))))
+
 ;; Source blocks coloured by engrave-faces, which need not be installed.
 
 (defvar org-latex-src-block-backend)
