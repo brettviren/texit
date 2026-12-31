@@ -231,8 +231,8 @@
 \protected\def\textquotedblleft{\texit@ifrealTone\char16 \else\char92 \fi}
 \protected\def\textquotedblright{\texit@ifrealTone\char17 \else\char34 \fi}
 \protected\def\textquoteleft{\char96 } \protected\def\textquoteright{\char39 }
-\protected\def\textquotesingle{\texit@iftt\char13 \else\char39 \fi}
-\protected\def\textasciigrave{\texit@iftt\char18 \else\char96 \fi}
+\protected\def\textquotesingle{\texit@ifrealTone{\fontencoding{TS1}\selectfont\char39}\else\texit@iftt\char13 \else\char39 \fi\fi}
+\protected\def\textasciigrave{\texit@ifrealTone{\fontencoding{TS1}\selectfont\char96}\else\texit@iftt\char18 \else\char96 \fi\fi}
 \protected\def\textendash{\texit@ifrealTone\char21 \else\texit@ifttTone-\else\char123 \fi\fi}
 \protected\def\textemdash{\texit@ifrealTone\char22 \else\texit@ifttTone--\else\char124 \fi\fi}
 \protected\def\textquestiondown{\texit@ifrealTone\char190 \else\texit@iftt\char15 \else\char62 \fi\fi}
@@ -510,13 +510,13 @@
 \let\enditemize\endlist \def\enumerate{\ifnum\@enumdepth>\thr@@\@toodeep\else\advance\@enumdepth\@ne\edef\@enumctr{enum\romannumeral\the\@enumdepth}\expandafter\list\csname label\@enumctr\endcsname{\usecounter\@enumctr\def\makelabel##1{\hss\llap{##1}}\texit@runlisthook}\fi}
 \let\endenumerate\endlist
 \def\@verbatimline#1{\texit@vline{#1}} \def\texit@vline#1{\leavevmode\strut@v#1\par\penalty\interlinepenalty}
-\def\strut@v{} \def\verbatim@font{\normalfont\ttfamily} \def\texit@vsp{\nobreak\ }
+\def\strut@v{} \let\texit@upquotes\relax \def\verbatim@font{\normalfont\ttfamily} \def\texit@vsp{\nobreak\ }
 \def\verbatim{\texit@verbstart\texit@verbatim{verbatim}{\texit@vline}}
 \def\texit@verbstart{\trivlist\item\relax\if@minipage\else\vskip\parskip\fi\leftskip\@totalleftmargin\rightskip\z@skip\parindent\z@\parfillskip\@flushglue\parskip\z@skip\@@par\@tempswafalse\def\par{\if@tempswa\leavevmode\null\@@par\penalty\interlinepenalty\else\@tempswatrue\ifhmode\@@par\penalty\interlinepenalty\fi\fi}\let\\\relax\verbatim@font\hyphenchar\font\m@ne\frenchspacing\everypar\expandafter{\the\everypar\unpenalty}}
 \def\texit@vline#1{\leavevmode#1\@@par\penalty\interlinepenalty}
 \def\endverbatim{\if@newlist\leavevmode\fi\endtrivlist} \expandafter\def\csname verbatim*\endcsname{\texit@verbstart\def\texit@vsp{\textvisiblespace}\texit@verbatim{verbatim*}{\texit@vline}}
 \expandafter\let\csname endverbatim*\endcsname\endverbatim
-\protected\def\verb{\relax\ifmmode\hbox\else\leavevmode\null\fi\bgroup\let\do\@makeother\dospecials\@ifstar{\let\texit@verbsp\textvisiblespace\texit@verb}{\def\texit@verbsp{\nobreak\ }\texit@verb}} \begingroup\catcode32=13\gdef\texit@verb#1{\verbatim@font\hyphenchar\font\m@ne\frenchspacing\catcode32=13 \def {\texit@verbsp}\catcode`#1\active\lccode`\~`#1\lowercase{\let~\egroup}}\endgroup
+\protected\def\verb{\relax\ifmmode\hbox\else\leavevmode\null\fi\bgroup\let\do\@makeother\dospecials\@ifstar{\let\texit@verbsp\textvisiblespace\texit@verb}{\def\texit@verbsp{\nobreak\ }\texit@verb}} \begingroup\catcode32=13\gdef\texit@verb#1{\verbatim@font\hyphenchar\font\m@ne\frenchspacing\catcode32=13 \def {\texit@verbsp}\texit@upquotes\catcode`#1\active\lccode`\~`#1\lowercase{\let~\egroup}}\endgroup
 \newdimen\@mpfootdim \newcount\@mpargs \def\@parboxrestore{\@arrayparboxrestore\let\\\@normalcr}
 \def\@arrayparboxrestore{\let\if@nobreak\iffalse\let\if@noskipsec\iffalse\let\par\@@par\parindent\z@\parskip\z@skip\everypar{}\linewidth\hsize\@totalleftmargin\z@\leftskip\z@skip\rightskip\z@skip\@rightskip\z@skip\parfillskip\@flushglue\lineskip\normallineskip\baselineskip\texit@normalbs\sloppy}
 \def\@setminipage{\@minipagetrue\everypar{\@minipagefalse\everypar{}}}

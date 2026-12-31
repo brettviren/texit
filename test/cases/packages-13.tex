@@ -1,0 +1,27 @@
+% Coloured program text as engrave-faces writes it, with fancyvrb's commandchars.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{fvextra}
+\fvset{commandchars=\\\{\}}
+\usepackage{xcolor}
+\definecolor{EFk}{HTML}{9370db}
+\newcommand{\EFk}[1]{\textcolor{EFk}{#1}}
+\newcommand{\EFs}[1]{\textcolor{red}{\textbf{#1}}}
+\begin{document}
+Before.
+\begin{Verbatim}
+\color{blue}\EFs{;; A \{b\} \char92{} \$ \% \& \# \_ \char94{} \char126{}}
+(\EFk{defun} foo (x)
+  (\EFk{if} x \EFs{"string"} 'other `a`))
+\end{Verbatim}
+After \Verb[commandchars=\\\{\}]{\color{blue}(\EFk{setq} a \EFs{"b"})} inline.
+
+\begin{Verbatim}
+make
+\end{Verbatim}
+More and \Verb+plain \EFs{y}+ text.
+\begin{Verbatim}[commandchars=none]
+\EFs{x} {y} 'z'
+\end{Verbatim}
+\verb|it's `|, \textquotesingle{} and \textasciigrave.
+\end{document}

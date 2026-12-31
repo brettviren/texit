@@ -79,11 +79,41 @@
 (defun texit-org--src (block contents info)
   "Transcode source BLOCK if it is to be exported."
   (if (member (texit-org--exports-of (org-element-property :parameters block)) '("none" "results")) ""
-    (texit-org--call 'src-block block contents info)))
+    (texit-org--engraved (texit-org--call 'src-block block contents info) info
+                         (lambda () (goto-char (org-element-property :post-affiliated block)) (forward-line) (point)) (org-element-property :end block))))
+
+(defun texit-org--engraved (s info start end)
+  "Mark where the characters of coloured program text S come from.
+S is what the `engraved' back-end made.  The text itself is in the current
+buffer after the position that START returns, and before END."
+  (if (not (and end (eq (plist-get info :latex-src-block-backend) 'engraved)
+                (string-match "\\\\begin{Verbatim}.*\n\\|\\\\Verb\\(?:\\[.*?\\]\\)?{" s)))
+      s
+    (let* ((p (match-end 0)) (e (or (string-search "\n\\end{Verbatim}" s p) (length s))) c)
+      (setq s (copy-sequence s))
+      (save-excursion
+        (goto-char (funcall start))
+        (let (from to at)
+          (cl-flet ((mark () (when from (put-text-property from to 'texit-pos (1- at) s))))
+            (while (setq c (texit--command-char s p e))
+              (skip-chars-forward " \t\n")
+              ;; Org takes out the comma that protects a line.
+              (when (and (eq (char-after) ?,) (/= (car c) ?,)) (forward-char))
+              (when (and (< (point) end) (eq (char-after) (car c)))
+                (if (/= (aref s (nth 1 c)) (car c)) ; \char and its number
+                    (put-text-property (nth 1 c) (1+ (nth 1 c)) 'texit-at (1- (point)) s)
+                  (if (and from (= (nth 1 c) to) (= (- (point) at) (- to from))) (setq to (1+ to))
+                    (mark) (setq from (nth 1 c) to (1+ from) at (point))))
+                (forward-char))
+              (setq p (nth 2 c)))
+            (mark))))
+      s)))
 
 (defun texit-org--inline-src (obj contents info)
   (let ((end (org-element-property :end obj)))
-    (if (and end (save-excursion (goto-char end) (looking-at "{{{results("))) "" (texit-org--call 'inline-src-block obj contents info))))
+    (if (and end (save-excursion (goto-char end) (looking-at "{{{results("))) ""
+      (texit-org--engraved (texit-org--call 'inline-src-block obj contents info) info
+                           (lambda () (goto-char (org-element-property :begin obj)) (when (looking-at "src_[^][ \t\n{}]+\\(?:\\[[^]]*\\]\\)?{") (goto-char (match-end 0))) (point)) end))))
 
 (defun texit-org--citation (c contents info)
   "Transcode citation C for natbib."
@@ -359,10 +389,24 @@ So a change to them leaves the preamble as it was."
       (when (string-match (format "^\\\\%s{.*}\n" k) s) (push (match-string 0 s) all) (setq s (replace-match "" t t s))))
     (if (string-match "\\\\begin{document}\n" s) (replace-match (concat (match-string 0 s) (string-join (nreverse all))) t t s) s)))
 
-(defun texit-org--template (info keywords)
-  "Text around the body of the document: (HEAD . TAIL)."
+(defun texit-org--code-sample ()
+  "Org text with a source block for each theme of those in the current buffer.
+Org looks for them to decide what the preamble has to define when the
+back-end for source blocks is `engraved'."
+  (let ((case-fold-search t) themes)
+    (save-excursion (save-restriction (widen)
+      (goto-char (point-min))
+      (if (not (re-search-forward "^[ \t]*#\\+begin_src\\|\\_<src_[^][ \t\n{}]" nil t)) ""
+        (goto-char (point-min))
+        (while (re-search-forward "^[ \t]*#\\+attr_latex:.*:engraved-theme[ \t]+\\([^ \t\n]+\\)" nil t) (cl-pushnew (match-string-no-properties 1) themes :test #'equal))
+        (concat (mapconcat (lambda (th) (format "#+attr_latex: :engraved-theme %s\n#+begin_src text\n#+end_src\n\n" th)) (sort themes #'string<) "")
+                "#+begin_src text\n#+end_src\n"))))))
+
+(defun texit-org--template (info keywords code)
+  "Text around the body of the document: (HEAD . TAIL).
+CODE is that of `texit-org--code-sample', or nil."
   (with-current-buffer (texit-org--work-buffer keywords)
-    (let* ((tree (texit-org--parse "")) (info (org-combine-plists info (list :parse-tree tree :headline-offset 0 :headline-numbering nil :exported-data (make-hash-table :test #'eq))))
+    (let* ((tree (texit-org--parse (or code ""))) (info (org-combine-plists info (list :parse-tree tree :headline-offset 0 :headline-numbering nil :exported-data (make-hash-table :test #'eq))))
            (s (let ((org-export-time-stamp-file nil)) (org-latex-template "\0" (plist-put info :time-stamp-file nil))))
            (s (if (plist-get info :texit-natbib) (replace-regexp-in-string "\\\\begin{document}" "\\\\usepackage[round]{natbib}\n\\\\begin{document}" s t)
                 (or (ignore-errors (org-cite-finalize-export s info)) s)))
@@ -372,9 +416,9 @@ So a change to them leaves the preamble as it was."
 
 (defun texit-org-source-update ()
   "Return the `texit-map' of the current Org buffer."
-  (let* ((keywords (texit-org--keywords)) (st texit-org--state) (key (list keywords org-latex-src-block-backend)) (dir default-directory))
+  (let* ((keywords (texit-org--keywords)) (st texit-org--state) (code (and (eq org-latex-src-block-backend 'engraved) (texit-org--code-sample))) (key (list keywords org-latex-src-block-backend code)) (dir default-directory))
     (unless (and st (equal key (nth 0 st)))
-      (let* ((info (texit-org--info keywords)) (tm (texit-org--template info keywords)) (hp (make-vector (length (car tm)) nil))
+      (let* ((info (texit-org--info keywords)) (tm (texit-org--template info keywords code)) (hp (make-vector (length (car tm)) nil))
              (end (save-excursion (goto-char (point-min)) (let ((e (point-min))) (while (and (not (eobp)) (looking-at "[ \t]*\\(?:#.*\\)?$")) (when (looking-at "[ \t]*#") (setq e (line-end-position))) (forward-line)) e)))
              (src (buffer-substring-no-properties (point-min) end)))
         ;; Only the title, author and date can be found in the buffer.

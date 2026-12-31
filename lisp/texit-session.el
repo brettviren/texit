@@ -330,6 +330,36 @@ It is not next if something was inserted just before it."
 
 (defconst texit--verbatim-regexp "\\\\begin{\\(?:[vV]erbatim\\*?\\|lstlisting\\|minted\\)}\\(?:\\[[^]]*]\\)?" "Start of text that is typeset as it is.")
 
+(defun texit--verbatim-start (text s)
+  "If verbatim text begins at S in TEXT, return (START . COMMANDS).
+COMMANDS is non-nil if \\, { and } are what they are elsewhere."
+  (let ((case-fold-search nil) (fancy nil) (head (substring text s (min (length text) (+ s 20)))) opt b)
+    (cond ((string-match "\\`\\\\\\(?:begin{B?Verbatim}\\|Verb\\(?:[^a-zA-Z@]\\|\\'\\)\\)" head)
+           (setq fancy t b (+ s (if (eq (aref head 1) ?V) 5 (match-end 0)))))
+          ((and (string-prefix-p "\\begin{" head) (eq s (string-match texit--verbatim-regexp text s))) (setq b (match-end 0))))
+    (when (and fancy (< b (length text)) (eq (aref text b) ?\[) (string-match "\\[\\(\\(?:{[^{}]*}\\|\\\\.\\|[^]]\\)*\\)\\]" text b))
+      (setq opt (match-string 1 text) b (match-end 0)))
+    (when b
+      (cons b (and fancy
+                   (if (and opt (string-search "commandchars" opt)) (not (string-match-p "commandchars *= *none" opt))
+                     (let ((i (string-search "commandchars" text))) (and i (< i s) (< i (or (string-search "\\begin{document}" text) 0))))))))))
+
+(defun texit--command-char (text p e)
+  "The next character shown by the program text with commands in TEXT.
+Look from P to E.  Return (CHARACTER POSITION NEXT), or nil at the end."
+  (let ((case-fold-search nil) r)
+    (while (and (not r) (< p e))
+      (let ((c (aref text p)))
+        (cond ((memq c '(?{ ?} ?\s ?\n ?\t)) (setq p (1+ p)))
+              ((or (/= c ?\\) (>= (1+ p) e)) (setq r (list c p (1+ p))))
+              ((/= (1+ p) (or (string-match "[a-zA-Z@]+" text (1+ p)) -1)) (setq r (list (aref text (1+ p)) (1+ p) (+ p 2))))
+              (t (let ((name (match-string 0 text)) (q (match-end 0)))
+                   (cond ((and (equal name "char") (string-match "\\([0-9]+\\)\\(?:{}\\)?" text q)) (setq r (list (string-to-number (match-string 1 text)) p (match-end 0))))
+                         ;; The name of a color is not shown.
+                         ((member name '("color" "textcolor")) (setq p (or (and (string-match "}" text q) (match-end 0)) e)))
+                         (t (setq p q))))))))
+    r))
+
 (defun texit--chunk-refine (c text)
   "Find out where in TEXT the characters in chunk C come from exactly.
 While typesetting, what is in the arguments of a macro gets the position of
@@ -362,7 +392,7 @@ the macro.  Chunk C must be settled."
             (while (and (< j n) (= s (ash (car (car (aref cells j))) -20))) (setq j (1+ j)))
             ;; Characters from the text itself are where they say.
             (when (and (< s len) (or (> (- j i) 1) (memq (aref text s) '(?\\ ?} ?*))))
-              (funcall (if (eq s (string-match texit--verbatim-regexp text s)) #'texit--refine-verbatim #'texit--refine-run) cells i j text s
+              (funcall (if (texit--verbatim-start text s) #'texit--refine-verbatim #'texit--refine-run) cells i j text s
                                  (let ((a 0) (b (length starts))) ; the next start after S
                                    (while (< a b) (let ((m (/ (+ a b) 2))) (if (<= (aref starts m) s) (setq a (1+ m)) (setq b m))))
                                    (min len (if (< a (length starts)) (aref starts a) (max (texit-chunk-end c) (1+ s)))))))
@@ -371,8 +401,13 @@ the macro.  Chunk C must be settled."
 (defun texit--refine-verbatim (cells i j text s e)
   "Find CELLS I to J, all from the verbatim text at S, in TEXT up to E.
 Every character is there in the same order with only blanks between."
-  (string-match texit--verbatim-regexp text s)
-  (let ((cur (match-end 0)))
+  (let* ((start (texit--verbatim-start text s)) (cur (car start)) next)
+    (while (and (cdr start) (< i j))
+      (let* ((cell (car (aref cells i))) (code (logand (car cell) 255)) (n (texit--command-char text cur e)))
+        (setq code (pcase code (18 ?`) (13 ?\') (_ code)) next (and n (eq (car n) code)))
+        (when next (setq cur (nth 2 n)))
+        (setcar cell (+ (logand (car cell) 1048575) (ash (if next (nth 1 n) 0) 20)))
+        (setq i (1+ i))))
     (while (< i j)
       (let* ((cell (car (aref cells i))) (code (logand (car cell) 255)) (p cur)
              (code (pcase code (18 ?`) (13 ?\') (_ code))))

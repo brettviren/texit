@@ -129,5 +129,58 @@
         (should (string-search (cdr c) s))
         (should-not (string-search "hidden" s))))))
 
+;; Source blocks coloured by engrave-faces, which need not be installed.
+
+(defvar org-latex-src-block-backend)
+(defun texit-live-tests-engrave ()
+  "Stand-in for `engrave-faces-latex-buffer': colours strings and defun."
+  (let ((s (buffer-string)) (b (generate-new-buffer " *engraved*")))
+    (with-current-buffer b
+      (insert "\\color{EFD}"
+              (replace-regexp-in-string
+               "\"[^\"\n]*\"\\|\\_<\\(?:defun\\|if\\)\\_>\\|[][{}\\$%&#_^~]"
+               (lambda (m) (pcase m ("\\" "\\char92{}") ("^" "\\char94{}") ("~" "\\char126{}") ((or "[" "]") m)
+                             ((pred (string-match-p "\\`\"")) (format "\\EFs{%s}" (replace-regexp-in-string "[{}]" "\\\\\\&" m))) ((pred (string-match-p "\\`[a-z]")) (format "\\EFk{%s}" m)) (_ (concat "\\" m))))
+               s t t)))
+    b))
+(defmacro texit-live-tests-engraved (&rest body)
+  "Do BODY with Org's `engraved' back-end for source blocks and a small engrave-faces."
+  `(let ((org-latex-src-block-backend 'engraved))
+     ;; `let' would bind `features' lexically.
+     (cl-progv '(features engrave-faces-latex-output-style engrave-faces-current-preset-style engrave-faces-latex-mathescape)
+         (list (append '(engrave-faces engrave-faces-latex) features) 'preset nil nil)
+       (cl-letf (((symbol-function 'engrave-faces-latex-gen-preamble)
+                  (lambda (&optional _theme) "\\definecolor{EFD}{HTML}{000000}\n\\definecolor{EFk}{HTML}{9370db}\n\\newcommand{\\EFk}[1]{\\textcolor{EFk}{#1}} % keyword\n\\definecolor{EFs}{HTML}{8b2252}\n\\newcommand{\\EFs}[1]{\\textcolor{EFs}{#1}} % string\n"))
+                 ((symbol-function 'engrave-faces-get-theme) #'ignore)
+                 ((symbol-function 'engrave-faces-latex-buffer) #'texit-live-tests-engrave))
+         ,@body))))
+
+(ert-deftest texit-org-source-engraved ()
+  "The preamble defines what the coloured source blocks use."
+  (texit-live-tests-engraved
+   (with-temp-buffer
+     (let ((org-inhibit-startup t)) (org-mode))
+     (insert "One.\n")
+     (let ((text (texit-map-text (texit-org-source-update)))) (should-not (string-search "tcolorbox" text)))
+     ;; The first block changes the preamble.
+     (insert "\n#+begin_src emacs-lisp\n(defun f (x) {_$%&#^~\\}\n  (if x \"a string\" 'other))\n#+end_src\n\nInline src_elisp{(if \"b\")} code.\n")
+     (let* ((text (texit-map-text (texit-org-source-update))) (doc (texit-typeset (substring-no-properties text))))
+       (should (string-search "\\newcommand{\\EFk}" text))
+       (should-not (texit-doc-errors doc)) (should (= 1 (length (texit-doc-pages doc)))))
+     ;; So does a theme.
+     (insert "\n#+attr_latex: :engraved-theme my-own\n#+begin_src emacs-lisp\n(if \"c\")\n#+end_src\n")
+     (let ((text (texit-map-text (texit-org-source-update))))
+       (should (string-search "\\newcommand{\\engravedthememyown}" text))
+       (should-not (texit-doc-errors (texit-typeset (substring-no-properties text))))))))
+
+(ert-deftest texit-engraved-over-pages ()
+  "A long block goes on on the next page, in a box there too."
+  (texit-live-tests-engraved
+   (with-temp-buffer
+     (let ((org-inhibit-startup t)) (org-mode))
+     (insert "#+begin_src emacs-lisp\n") (dotimes (i 90) (insert (format "(if \"line %d\")\n" i))) (insert "#+end_src\n")
+     (let ((doc (texit-typeset (substring-no-properties (texit-map-text (texit-org-source-update))))))
+       (should-not (texit-doc-errors doc)) (should (= 2 (length (texit-doc-pages doc))))))))
+
 (provide 'texit-live-tests)
 ;;; texit-live-tests.el ends here

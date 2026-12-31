@@ -234,7 +234,7 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
       (setq name (texit--ec-name fam ser sh pt))
       (unless (texit--read-tfm name) (setq name (texit--ec-name fam ser "n" pt))))
      ((and (equal enc "TS1") (member fam '("cmr" "cmss" "cmtt")) (texit--ec-available-p))
-      (setq name (concat "tcrm" (texit--gen-size pt))))
+      (setq name (if tt (concat "tctt" (texit--gen-size (max pt 8))) (concat "tcrm" (texit--gen-size pt)))))
      ((and (member fam '("lmr" "lmss" "lmtt" "lmm" "lmsy" "lmex")) (null (texit--trees)))
       (setq name (texit--cm-name fam ser sh pt)))
      ((texit--shape-decl enc fam ser sh))
@@ -1223,7 +1223,10 @@ NAME is a label, `toc' with FIELD the kind of contents, or `cites'.")
 
 (defun texit--verb-toks (s)
   "Tokens for verbatim string S: other characters and fixed spaces."
-  (mapcar (lambda (c) (cond ((= c 32) (texit--cs "texit@vsp")) ((>= c 128) (texit--tok 12 c)) (t (texit--tok 12 c)))) s))
+  (let ((up (vectorp (aref texit--eqtb (texit--cs-index "texit@upquotes")))))
+    (mapcar (lambda (c) (cond ((= c 32) (texit--cs "texit@vsp")) ((and up (= c ?')) (texit--cs "textquotesingle")) ((and up (= c ?`)) (texit--cs "textasciigrave"))
+                              (t (texit--tok 12 c))))
+            s)))
 
 (defun texit--untabify (s)
   (if (not (string-search "\t" s)) s
@@ -1248,10 +1251,39 @@ sets the style of its parts in the text property `texit-style'.")
          (lines (if (null texit--toks) (texit--read-verbatim (concat "\\end{" env "}")) '("")))
          (code (mapconcat #'texit--untabify lines "\n")) r)
     (setq texit--src-beg beg)
-    (when (and texit-highlight-function (not (equal lang ""))) (setq code (or (ignore-errors (funcall texit-highlight-function lang code)) code)))
-    (dolist (l (split-string code "\n"))
+    (if-let* ((cmd (texit--command-chars)))
+        (setq r (mapcan (lambda (l) (append mac (list (texit--tok 1 ?{) (texit--tok 1 ?{)) (texit--command-toks l cmd) (list (texit--tok 2 ?}) (texit--tok 2 ?})))) (split-string code "\n"))
+              code nil))
+    (when (and code texit-highlight-function (not (equal lang ""))) (setq code (or (ignore-errors (funcall texit-highlight-function lang code)) code)))
+    (dolist (l (and code (split-string code "\n")))
       (setq r (nconc r (copy-sequence mac) (list (texit--tok 1 ?{)) (texit--propertized-toks l) (list (texit--tok 2 ?})))))
     (setq texit--toks (nconc r (texit--tokenize (format "\\end{%s}" env)) texit--toks))))
+
+(defun texit--command-chars (&optional string)
+  "The characters (ESCAPE BEGIN END) that fancyvrb's commandchars set, or nil.
+STRING is the value of that key; by default it is that in effect."
+  (let ((s (string-replace " " "" (or string (texit--macro-string "texit@lstcmd") ""))) (i 0) r)
+    (unless (member s '("" "none"))
+      (while (< i (length s))
+        (when (and (eq (aref s i) ?\\) (< (1+ i) (length s))) (setq i (1+ i)))
+        (push (aref s i) r) (setq i (1+ i)))
+      (and (= (length r) 3) (nreverse r)))))
+
+(defun texit--command-toks (s chars)
+  "Tokens for the verbatim string S, where CHARS begin commands and groups."
+  (let ((i 0) (n (length s)) (d 0) r)
+    (while (< i n)
+      (let ((c (aref s i)))
+        (cond
+         ((and (eq c (nth 0 chars)) (< (1+ i) n))
+          (let ((e (if (eq (string-match "[a-zA-Z@]+" s (1+ i)) (1+ i)) (match-end 0) (+ i 2))))
+            (push (texit--cs (substring s (1+ i) e)) r) (setq i e)))
+         ((eq c (nth 1 chars)) (push (texit--tok 1 ?{) r) (setq d (1+ d) i (1+ i)))
+         ;; Every line is on its own.
+         ((eq c (nth 2 chars)) (when (> d 0) (push (texit--tok 2 ?}) r) (setq d (1- d))) (setq i (1+ i)))
+         (t (push (car (texit--verb-toks (string c))) r) (setq i (1+ i))))))
+    (dotimes (_ d) (push (texit--tok 2 ?}) r))
+    (nreverse r)))
 
 (defun texit--propertized-toks (s)
   "Tokens for S honouring the text properties made by `texit-highlight-function'."

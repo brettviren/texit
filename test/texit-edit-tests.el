@@ -212,6 +212,27 @@
                        (let ((s (point))) (re-search-forward "^#\\+end_src")
                             (replace-regexp-in-string " " "" (string-trim (buffer-substring-no-properties s (match-beginning 0)))))))))))
 
+(ert-deftest texit-edit-engraved ()
+  "Typing in a coloured source block shows where it is typed."
+  (texit-live-tests-engraved
+   (with-temp-buffer
+     (let ((org-inhibit-startup t)) (org-mode))
+     (insert "Before.\n\n#+begin_src emacs-lisp\n(defun foo (x) {_[$%&#^~\\}]\n  (if x \"string\" 'other)) {a}\n#+end_src\n\nAfter src_elisp{(if \"b{c}\")} it.\n")
+     (switch-to-buffer (current-buffer))
+     (let ((texit-edit-popup 'line))
+       (texit-edit-mode 1) (texit-edit-tests-check)
+       (should-not (texit-doc-errors (texit-session-doc texit--session)))
+       ;; All that is visible is where it says.
+       (dolist (w '(("defun" . "(defun foo (x) {_[$%&#^~\\}]\n  (if x \"string\" 'other)) {a}") ("After" . "After (if \"b{c}\") it.")))
+         (texit-edit-tests-go (car w))
+         (let* ((e (car texit-edit--caret)) (b (texit-edit--beg e)))
+           (should (equal (mapconcat (lambda (r) (mapconcat (lambda (c) (string (char-after (+ b (aref c 0))))) (texit-row-chars r) "")) (append (texit-entry-rows e) nil) "")
+                          (replace-regexp-in-string "[ \n]" "" (cdr w))))))
+       (dolist (w '("defun" "string" "other")) (texit-edit-tests-go w) (should (texit-edit--visible-p (1- (point)))))
+       (texit-edit-tests-go "string") (texit-edit-tests-type "zq")
+       (should (string-search "\"stringzq\"" (buffer-string)))
+       (should (texit-edit--visible-p (1- (point)))) (texit-edit-tests-check)))))
+
 (ert-deftest texit-edit-formula-positions ()
   "Every kind of formula in the tour can be entered."
   (texit-edit-tests-with "../demo/tour.org"

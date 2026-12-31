@@ -268,7 +268,7 @@
 (texit-defp "texit@lstset" (_) (texit--lset (texit$ U-LSTSET) (append (texit--u U-LSTSET) (texit--keyvals (texit--read-arg)))))
 (texit-defp "texit@lststyle" (_) (let ((n (texit--arg-string))) (texit--lset (texit--cs-index (concat "texit@lststyle@" n)) (texit--make-macro (texit--read-arg)))))
 (texit-defp "texit@lstkeys" (_)
-  (let* ((keys (append (texit--u U-LSTSET) (texit--keyvals (texit--read-arg)))) (code "") (frame nil) (bg nil) (num nil) (cap nil) (lab nil) (pos "t"))
+  (let* ((keys (append (texit--u U-LSTSET) (texit--keyvals (texit--read-arg)))) (code "") (frame nil) (bg nil) (num nil) (cap nil) (lab nil) (pos "t") (fv nil))
     (cl-labels ((add (fmt &rest a) (setq code (concat code (apply #'format fmt a))))
                 (one (k)
                   (let ((v (cdr k)))
@@ -277,9 +277,12 @@
                       ("basicstyle" (add "\\def\\texit@lstbasic{%s}" v)) ((or "keywordstyle" "commentstyle" "stringstyle") (add "\\def\\texit@ls@%s{%s}" (substring (car k) 0 -5) (replace-regexp-in-string "\\`\\[[^]]*\\]" "" v)))
                       ("language" (add "\\def\\texit@lstlang{%s}" (replace-regexp-in-string "\\`\\[[^]]*\\]" "" v))) ("numbers" (setq num (not (equal v "none")))) ("linenos" (setq num (not (equal v "false")))) ("numberstyle" (add "\\def\\texit@lstnumstyle{%s}" v)) ("numbersep" (add "\\def\\texit@lstnumsep{%s}" v))
                       ("frame" (setq frame v)) ("backgroundcolor" (setq bg v)) ("bgcolor" (setq bg (format "\\color{%s}" v))) ("caption" (setq cap (replace-regexp-in-string "\\`\\[[^]]*\\]" "" v))) ("label" (setq lab v)) ("captionpos" (setq pos v)) ("firstnumber" (when (string-match-p "\\`[0-9]+\\'" v) (add "\\def\\texit@lstfirst{%s}" v)))
-                      ("xleftmargin" (add "\\def\\texit@lstleft{%s}" v)) ("fontsize" (add "\\def\\texit@lstbasic{%s\\ttfamily}" v)) ("texit@minted" (add "\\def\\texit@lstminted{1}")) ("texit@fv" (add "\\def\\texit@lstlang{}"))))))
+                      ("xleftmargin" (add "\\def\\texit@lstleft{%s}" v)) ("fontsize" (add "\\def\\texit@lstbasic{%s\\ttfamily}" v)) ("texit@minted" (add "\\def\\texit@lstminted{1}")) ("texit@fv" (setq fv t) (add "\\def\\texit@lstlang{}\\texit@fvlist") (mapc #'one (texit--keyvals (texit--macro-toks "texit@fvkeys"))))
+                      ;; fvextra makes a paragraph of a line that it can break.
+                      ("breaklines" (when fv (add "\\let\\texit@lststrut\\%s" (if (equal v "true") "strut" "relax"))))
+                      ("commandchars" (add "\\def\\texit@lstcmd{%s}" v))))))
       (mapc #'one keys)
-      (when num (add "\\let\\texit@lstnumber\\texit@lstnumleft"))
+      (when num (add "\\let\\texit@lstnumber\\texit@%snumleft" (if fv "fv" "lst")))
       (when bg (add "\\def\\texit@lstbg{\\rlap{\\hskip-3pt{%s\\vrule\\@width\\dimexpr\\linewidth+6pt\\relax\\@height\\ht\\strutbox\\@depth\\dp\\strutbox}}}" bg))
       (when (and frame (not (member frame '("none" ""))))
         (let ((all (member frame '("single" "shadowbox" "trBL" "tblr" "tlrb" "trbl"))) (tb (or (member frame '("lines" "topline" "bottomline" "tb")))))
@@ -290,6 +293,150 @@
         (let ((c (format "\\refstepcounter{lstlisting}%s\\addcontentsline{lol}{lstlisting}{\\numberline{\\thelstlisting}%s}{\\@makecaption{\\lstlistingname~\\thelstlisting}{%s}}" (if lab (format "\\label{%s}" lab) "") cap cap)))
           (if (string-search "b" pos) (add "\\def\\texit@lstcapbot{%s}" c) (add "\\def\\texit@lstcaptop{\\begingroup\\abovecaptionskip\\smallskipamount\\belowcaptionskip\\smallskipamount%s\\par\\endgroup}" c)))))
     (texit--insert-toks (texit--at code))))
+
+;;;; Options and text that are read as they are
+
+(defun texit--raw-group (close)
+  "Read source text up to CLOSE, one of ] and }, that is not inside braces."
+  (let ((p texit--pos) (d 0) (found nil))
+    (while (and (not found) (< p texit--len))
+      (let ((c (aref texit--src p)))
+        (cond ((eq c ?\\) (setq p (1+ p)))
+              ((and (= d 0) (eq c close)) (setq found t))
+              ((eq c ?{) (setq d (1+ d))) ((eq c ?}) (setq d (1- d)))))
+      (setq p (1+ p)))
+    (when found (prog1 (concat (cl-subseq texit--src texit--pos (1- p))) (setq texit--pos p texit--rstate 1)))))
+
+(texit-defp "texit@rawopt" (_)
+  ;; \texit@rawopt{macro}: the macro with the [options] that come right after
+  ;; it, or with none.  Does not look at what is verbatim.
+  (let* ((beg texit--src-beg) (mac (texit--read-arg)) (o (if texit--toks (let ((o (texit--opt-arg))) (if (eq o 'none) nil o))
+                                     (when (and (< texit--pos texit--len) (eq (aref texit--src texit--pos) ?\[))
+                                       (setq texit--pos (1+ texit--pos)) (texit--tokenize (or (texit--raw-group ?\]) ""))))))
+    (setq texit--src-beg beg)
+    (texit--insert-toks (append mac (list (texit--tok 12 ?\[)) (list (texit--tok 1 ?{)) o (list (texit--tok 2 ?}) (texit--tok 12 ?\]))))))
+
+(texit-defp "texit@Verb" (tok)
+  ;; \texit@Verb[options] and then {text} or +text+
+  (let* ((beg texit--src-beg) (o (texit--opt-arg)) (keys (append (texit--keyvals (texit--macro-toks "texit@fvkeys")) (unless (eq o 'none) (texit--keyvals (texit--strip-braces o)))))
+         (cmd (texit--command-chars (or (cdr (assoc "commandchars" (reverse keys))) "none"))))
+    (ignore tok)
+    (setq texit--src-beg beg)
+    (let ((text (cond (texit--toks (texit--read-arg))
+                      ((and (< texit--pos texit--len) (eq (aref texit--src texit--pos) ?{))
+                       (setq texit--pos (1+ texit--pos))
+                       (let ((s (or (texit--raw-group ?}) ""))) (if cmd (texit--command-toks s cmd) (texit--verb-toks s))))
+                      ((and cmd (< texit--pos texit--len) (cl-position (aref texit--src texit--pos) texit--src :start (1+ texit--pos)))
+                       (let* ((b (1+ texit--pos)) (e (cl-position (aref texit--src texit--pos) texit--src :start b)))
+                         (setq texit--pos (1+ e) texit--rstate 1)
+                         (texit--command-toks (concat (cl-subseq texit--src b e)) cmd)))
+                      (t 'verb))))
+      (texit--insert-toks (if (eq text 'verb) (list (texit--cs "verb"))
+                            (append (list (texit--cs "texit@Verbbox") (texit--tok 1 ?{)) text (list (texit--tok 2 ?}))))))))
+
+;;;; Colored boxes
+
+(defun texit--macro-toks (name)
+  "The replacement text of parameterless macro NAME as tokens."
+  (let ((m (aref texit--eqtb (texit--cs-index name)))) (and (vectorp m) (texit--body-toks (aref m 1)))))
+
+(defun texit--strip-braces (toks)
+  "TOKS without spaces around them and, if they are one group, its braces."
+  (let ((sp (texit--tok 10 32)) (g (texit--groups toks)))
+    (if (and g (null (cdr g)) (consp (car g))) (caar g)
+      (while (eq (car toks) sp) (setq toks (cdr toks)))
+      (setq toks (reverse toks)) (while (eq (car toks) sp) (setq toks (cdr toks)))
+      (nreverse toks))))
+
+(defun texit--groups (toks)
+  "Split TOKS, without the spaces at top level: (CONTENTS) for a group, or a token."
+  (let ((d 0) r cur)
+    (dolist (tk toks)
+      (let ((cat (if (< -1 tk (texit$ CS)) (ash tk -21) -1)))
+        (cond ((and (= cat 1) (= (setq d (1+ d)) 1)) (setq cur nil))
+              ((and (= cat 2) (= (setq d (1- d)) 0)) (push (list (nreverse cur)) r))
+              ((> d 0) (push tk cur))
+              ((= cat 10) nil)
+              (t (push tk r)))))
+    (nreverse r)))
+
+(defun texit--tcb-keys (toks)
+  "Parse the options TOKS of a tcolorbox into an alist from name to tokens."
+  (let (r)
+    (dolist (p (texit--split-toks toks ?,))
+      (let* ((e (cl-position (texit--tok 12 ?=) p)) (k (string-trim (texit--toks-string (if e (take e p) p)))) (v (and e (nthcdr (1+ e) p))))
+        (cond ((equal k ""))
+              ((member k '("IfNoValueTF" "IfNoValueT" "IfNoValueF" "IfValueTF" "IfValueT" "IfValueF"))
+               (let* ((g (mapcar (lambda (x) (if (consp x) (car x) (list x))) (texit--groups v))) (none (equal (car g) (list (texit--cs "NoValue"))))
+                      (yes (if (string-prefix-p "IfNo" k) none (not none))))
+                 (setq r (append (reverse (texit--tcb-keys (cond ((string-suffix-p "TF" k) (nth (if yes 1 2) g)) ((eq yes (string-suffix-p "T" k)) (nth 1 g))))) r))))
+              (t (push (cons k (texit--strip-braces v)) r)))))
+    (nreverse r)))
+
+(defvar texit--tcb nil "Properties of the open tcolorboxes, innermost first.")
+(texit-defp "texit@tcbstart" (_)
+  ;; \texit@tcbstart{keys}: begins the box for the contents
+  (let ((keys (append (texit--tcb-keys (texit--macro-toks "texit@tcbkeys")) (texit--tcb-keys (texit--read-arg)))) (frame "black!75!white") (back "black!5!white")
+        (fore "black") (tfore "white") (font nil) (tfont nil) (title nil) (before "0.5\\baselineskip plus 2pt") (after "0.5\\baselineskip plus 2pt") (width "\\linewidth") (brk nil)
+        (sep "1mm") (l "4mm") (r "4mm") (tp "2mm") (bt "2mm") (rl ".5mm") (rr ".5mm") (rt ".5mm") (rb ".5mm"))
+    (dolist (k keys)
+      (let ((v (texit--toks-string (cdr k))))
+        (pcase (car k)
+          ("colback" (setq back v)) ("colframe" (setq frame v)) ((or "colupper" "coltext") (setq fore v)) ("coltitle" (setq tfore v))
+          ("fontupper" (setq font (cdr k))) ("fonttitle" (setq tfont (cdr k))) ("title" (setq title (cdr k))) ("notitle" (setq title nil)) ("width" (setq width v))
+          ("breakable" (setq brk (not (equal v "false")))) ("unbreakable" (setq brk nil))
+          ("boxsep" (setq sep v)) ("left" (setq l v)) ("right" (setq r v)) ("top" (setq tp v)) ("bottom" (setq bt v))
+          ("leftrule" (setq rl v)) ("rightrule" (setq rr v)) ("toprule" (setq rt v)) ("bottomrule" (setq rb v)) ("boxrule" (setq rl v rr v rt v rb v))
+          ("before skip" (setq before v)) ("after skip" (setq after v)) ((or "beforeafter skip" "beforeafter skip balanced") (setq before v after v)))))
+    (cl-flet ((dim (s) (texit--eval-with (format "\\dimexpr %s\\relax" (if (string-match-p "\\`[-+.0-9 ]+\\'" s) (concat s "pt") s)) #'texit--scan-dimen))
+              (col (s) (texit--color-literal (texit--color-expr s))))
+      (let* ((w (dim width)) (sep (dim sep)) (rl (dim rl)) (rr (dim rr)) (in (- w rl rr (* 2 sep) (dim l) (dim r))))
+        (push (list :width w :left (+ rl sep (dim l)) :top (+ sep (dim tp)) :bottom (+ sep (dim bt)) :rl rl :rr rr :rt (dim rt) :rb (dim rb) :sep sep
+                    :frame (col frame) :back (col back) :title (and title t) :break brk :shift (texit--eval-with "\\@totalleftmargin" #'texit--scan-dimen))
+              texit--tcb)
+        (texit--insert-toks
+         (append (texit--at (format "\\def\\texit@tcbbefore{\\glueexpr %s\\relax}\\def\\texit@tcbafter{\\glueexpr %s\\relax}\\texit@tcbbegin" before after))
+                 (when title (append (texit--at (format "\\setbox\\texit@tcbtitle\\vbox\\bgroup\\texit@tcbinner{%dsp}\\color{%s}" in tfore)) tfont (list (texit--tok 1 ?{)) title (list (texit--tok 2 ?})) (texit--at "\\par\\egroup")))
+                 (texit--at (format "\\setbox\\texit@tcbbox\\vbox\\bgroup\\texit@tcbinner{%dsp}\\color{%s}" in fore)) font (list (texit--cs "ignorespaces"))))))))
+
+(defun texit--tcb-parts (list)
+  "Split the vertical LIST where a page can end, between lines."
+  (let (r cur)
+    (dolist (n list)
+      (if (and (vectorp n) (= (aref n 0) (texit$ N-PENALTY)) cur)
+          (when (< (aref n 1) 10000) (push (nreverse cur) r) (setq cur nil))
+        (push n cur)))
+    (when cur (push (nreverse cur) r))
+    (nreverse r)))
+
+(texit-defp "texit@tcbship" (_)
+  ;; Appends the finished box to the vertical list.  A box that can go over
+  ;; pages becomes a pile of parts, each with its piece of the background.
+  (let* ((p (pop texit--tcb)) (bi (+ (texit$ BOX) (texit--val (aref texit--eqtb (texit--cs-index "texit@tcbbox"))))) (ti (+ (texit$ BOX) (texit--val (aref texit--eqtb (texit--cs-index "texit@tcbtitle")))))
+         (box (aref texit--eqtb bi)) (tb (and (plist-get p :title) (aref texit--eqtb ti))) (list (and box (aref box 5))) (stack nil) (first t)
+         (parts (or (if (plist-get p :break) (texit--tcb-parts list) (list list)) (list nil))) (w (plist-get p :width)) (rl (plist-get p :rl)) (iw (- w rl (plist-get p :rr))))
+    (when box
+      (texit--rawset bi nil)
+      (cl-flet ((paint (color x w h) (list (texit--whatsit 'color 'push color 0) (let ((b (texit--hpack (list (vector (texit$ N-RULE) w h 0))))) (aset b 4 x) b) (texit--whatsit 'color 'pop nil 0) (texit--kern-node (- h)))))
+        (while parts
+          (let* ((part (pop parts)) (open (reverse stack)) (_ (setq stack (texit--colors-at-end part stack)))
+                 (c (texit--vpack (append open part (mapcar (lambda (_) (texit--whatsit 'color 'pop nil 0)) stack)) nil nil 0))
+                 (head (if (and first tb) (+ (plist-get p :rt) (* 2 (plist-get p :sep)) (aref tb 2) (aref tb 3)) 0)) (rt (if first (plist-get p :rt) 0)) (rb (if parts 0 (plist-get p :rb)))
+                 (y (+ head rt (if first (plist-get p :top) 0))) (h (+ y (aref c 2) (aref c 3) (if parts 0 (+ rb (plist-get p :bottom)))))
+                 ;; So that no line shows between two parts.
+                 (more (if parts 13107 0)) b)
+            (aset c 4 (plist-get p :left))
+            (setq b (texit--vpack (append (paint (plist-get p :frame) 0 w (+ h more)) (list (texit--kern-node (+ head rt)))
+                                          (paint (plist-get p :back) rl iw (- (+ h more) head rt rb)) (list (texit--kern-node (- (+ head rt))))
+                                          (when (and first tb) (let ((tb (copy-sequence tb)) (dy (+ (plist-get p :rt) (plist-get p :sep)))) (aset tb 4 (plist-get p :left))
+                                                                 (list (texit--kern-node dy) tb (texit--kern-node (- (+ dy (aref tb 2) (aref tb 3)))))))
+                                          (list (texit--kern-node y) c))
+                                  h nil))
+            (aset b 1 w) (aset b 3 0) (aset b 4 (plist-get p :shift))
+            (setq texit--prev-depth texit--ignore-depth)
+            (texit--append-to-vlist b)
+            (when parts (texit--tail-append (texit--penalty-node 0)))
+            (setq first nil)))))))
 
 (texit-defp "texit@inputverb" (_)
   (let* ((n (texit--arg-string)) (pre (texit--toks-string (texit--read-arg))) (post (texit--toks-string (texit--read-arg))) (f (texit--find-file n '("" ".tex"))))

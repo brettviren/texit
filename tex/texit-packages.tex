@@ -579,7 +579,8 @@
 \def\texit@algdefs{\def\State{\texit@algline}\def\Statex{\item[]}\def\Require{\item[\texit@kw{Require:}]}\def\Ensure{\item[\texit@kw{Ensure:}]}\def\If##1{\texit@algline\texit@kw{if} ##1 \texit@kw{then}\texit@algin}\def\ElsIf##1{\texit@algout\texit@algline\texit@kw{else if} ##1 \texit@kw{then}\texit@algin}\def\Else{\texit@algout\texit@algline\texit@kw{else}\texit@algin}\def\EndIf{\texit@algout\texit@algline\texit@kw{end if}}\def\For##1{\texit@algline\texit@kw{for} ##1 \texit@kw{do}\texit@algin}\def\ForAll##1{\texit@algline\texit@kw{for all} ##1 \texit@kw{do}\texit@algin}\def\EndFor{\texit@algout\texit@algline\texit@kw{end for}}\def\While##1{\texit@algline\texit@kw{while} ##1 \texit@kw{do}\texit@algin}\def\EndWhile{\texit@algout\texit@algline\texit@kw{end while}}\def\Repeat{\texit@algline\texit@kw{repeat}\texit@algin}\def\Until##1{\texit@algout\texit@algline\texit@kw{until} ##1}\def\Loop{\texit@algline\texit@kw{loop}\texit@algin}\def\EndLoop{\texit@algout\texit@algline\texit@kw{end loop}}\def\Procedure##1##2{\texit@algline\texit@kw{procedure} \textsc{##1}(##2)\texit@algin}\def\EndProcedure{\texit@algout\texit@algline\texit@kw{end procedure}}\def\Function##1##2{\texit@algline\texit@kw{function} \textsc{##1}(##2)\texit@algin}\def\EndFunction{\texit@algout\texit@algline\texit@kw{end function}}\def\Call##1##2{\textsc{##1}(##2)}\def\Return{\texit@kw{return} }\def\Comment##1{\hfill$\triangleright$ ##1}\def\STATE{\State}\def\REQUIRE{\Require}\def\ENSURE{\Ensure}\def\IF{\If}\def\ELSIF{\ElsIf}\def\ELSE{\Else}\def\ENDIF{\EndIf}\def\FOR{\For}\def\FORALL{\ForAll}\def\ENDFOR{\EndFor}\def\WHILE{\While}\def\ENDWHILE{\EndWhile}\def\RETURN{\State\Return}\def\COMMENT{\Comment}\def\REPEAT{\Repeat}\def\UNTIL{\Until}}
 % ================================================================ program text
 \def\texit@pkg@listings#1{} \def\texit@pkg@minted#1{\usepackage{listings}}
-\def\texit@pkg@verbatim#1{} \def\texit@pkg@fancyvrb#1{} \def\texit@pkg@fvextra#1{}
+\def\texit@pkg@verbatim#1{} \def\texit@pkg@fancyvrb#1{} \def\texit@pkg@fvextra#1{\RequirePackage{upquote}\let\texit@fvoverlap\texit@fvxoverlap}
+\begingroup\catcode39=13 \catcode96=13 \gdef\texit@pkg@upquote#1{\def\texit@upquotes{\catcode39=13 \catcode96=13 \let'\textquotesingle\let`\textasciigrave}}\endgroup
 \def\texit@pkg@moreverb#1{} \def\texit@pkg@alltt#1{} \def\texit@pkg@spverbatim#1{}
 \def\lstset#1{\texit@lstset{#1}} \newcounter{lstlisting} \def\lstlistingname{Listing}
 \def\lstlistlistingname{Listings} \def\lstlistoflistings{\section*{\lstlistlistingname}\@starttoc{lol}}
@@ -592,14 +593,18 @@
 \def\lstloadlanguages#1{} \let\lstalias\@gobbletwo \def\lstnewenvironment#1{\@testopt{\texit@lstne{#1}}{0}}
 \def\texit@lstne#1[#2]{\@testopt{\texit@lstnex{#1}{#2}}{}} \def\texit@lstnex#1#2[#3]#4#5{\@namedef{#1}{\texit@lst{#1}{}}\@namedef{end#1}{\texit@lstend}}
 \def\texit@lst#1#2{\begingroup\texit@lstkeys{#2}\edef\texit@lsttmp{\endgroup\noexpand\texit@lstbegin{#1}{\texit@lstlang}}\texit@lstpre\expandafter\texit@lstbeginx{#1}}
-\def\texit@lst#1#2{\texit@lstkeys{#2}\par\addvspace\medskipamount\texit@lstcaptop\texit@lstframetop\texit@lstbasic
+\def\texit@lst#1#2{\texit@lstkeys{#2}\texit@lstpre\texit@lstcaptop\texit@lstframetop\texit@lstbasic
   \leftskip\@totalleftmargin\advance\leftskip\texit@lstleft\rightskip\z@skip\parindent\z@\parfillskip\@flushglue\parskip\z@skip
   \let\par\@@par\everypar{}\hyphenchar\font\m@ne\frenchspacing\texit@lstno\texit@lstfirst\relax
   \expandafter\texit@listing\expandafter{\@firstofone{#1}}{\texit@lstlang}{\texit@lstline}}
+\def\texit@lstpre{\par\addvspace\medskipamount} \def\texit@lstpost{\addvspace\medskipamount} \let\texit@lststrut\strut \let\texit@lstskip\relax
+% fancyvrb has the space of a list and no struts; fvextra moves lines together
+\newcount\texit@fvn \let\texit@fvoverlap\@gobble \def\texit@fvxoverlap#1{\ifcase#1\or\ifnum\texit@fvn>\@ne\vskip\ifnum\texit@fvn=\tw@-.5\p@\else-.25\p@\fi\vskip\z@skip\fi\else\ifnum\texit@fvn=\@ne\vskip-.25\p@\vskip\z@skip\fi\fi}
+\def\texit@fvlist{\def\texit@lstskip{\global\advance\texit@fvn\@ne\texit@fvoverlap\@ne}\let\texit@lststrut\relax\def\texit@lstpre{\@topsepadd\topsep\ifvmode\advance\@topsepadd\partopsep\else\unskip\par\fi\if@nobreak\else\addvspace{\glueexpr\@topsepadd+\parskip\relax}\fi\global\@minipagefalse\global\texit@fvn\z@}\def\texit@lstpost{\texit@fvoverlap\tw@\addvspace\@topsepadd}}
 \newcount\texit@lstno \def\texit@lstbasic{\small\ttfamily} \def\texit@lstleft{\z@}
 \def\texit@lstlang{} \def\texit@lstfirst{1} \let\texit@lstcaptop\relax \let\texit@lstcapbot\relax \let\texit@lstframetop\relax \let\texit@lstframebot\relax \let\texit@lstnumber\relax \let\texit@lstbg\@empty
-\def\texit@lstline#1{\leavevmode\texit@lstbg\texit@lstnumber\strut#1\@@par\global\advance\texit@lstno\@ne\penalty\interlinepenalty}
-\def\texit@lstend{\texit@lstframebot\texit@lstcapbot\addvspace\medskipamount\global\@endpetrue\aftergroup\@doendpe}
+\def\texit@lstline#1{\texit@lstskip\leavevmode\texit@lstbg\texit@lstnumber\texit@lststrut#1\@@par\global\advance\texit@lstno\@ne\penalty\interlinepenalty}
+\def\texit@lstend{\texit@lstframebot\texit@lstcapbot\texit@lstpost\global\@endpetrue\aftergroup\@doendpe}
 \def\texit@lstnumleft{\llap{{\texit@lstnumstyle\the\texit@lstno}\kern\texit@lstnumsep}}
 \def\texit@lstnumstyle{\normalfont} \def\texit@lstnumsep{10pt} \def\lstinputlisting{\@testopt\texit@lstinput{}}
 \def\texit@lstinput[#1]#2{\texit@inputverb{#2}{\begin{lstlisting}[#1]}{\end{lstlisting}}}
@@ -609,18 +614,36 @@
 \def\texit@lstinline[#1]{\leavevmode\bgroup\texit@lstbasicinline\let\do\@makeother\dospecials\@ifnextchar\bgroup\texit@lstbrace\texit@lstverb}
 \def\texit@lstbasicinline{\ttfamily} \def\mintinline{\@testopt\texit@mintinline{}}
 \def\texit@mintinline[#1]#2{\lstinline} \begingroup\catcode`\<=1 \catcode`\>=2 \catcode`\{=12 \catcode`\}=12 \gdef\texit@lstverb<\@ifnextchar{\texit@lstbraced<\def\verbatim@font<\ttfamily>\texit@lstverbx>> \gdef\texit@lstbraced{<\catcode`\{=12 \catcode`\}=12 \texit@lstbracedx> \gdef\texit@lstbracedx#1}<#1\egroup>\endgroup \let\texit@lstbrace\texit@lstverb \begingroup\catcode32=13\gdef\texit@lstverbx#1{\hyphenchar\font\m@ne\frenchspacing\catcode32=13 \def {\nobreak\ }\catcode`#1\active\lccode`\~`#1\lowercase{\let~\egroup}}\endgroup
-\def\Verbatim{\@testopt\texit@Verbatim{}} \def\texit@Verbatim[#1]{\texit@lst{Verbatim}{basicstyle=\ttfamily,texit@fv,#1}}
-\def\endVerbatim{\texit@lstend} \def\BVerbatim{\@testopt\texit@BV{}}
-\def\texit@BV[#1]{\texit@lst{BVerbatim}{#1}} \let\endBVerbatim\endVerbatim \def\DefineVerbatimEnvironment#1#2#3{\@namedef{#1}{\@testopt{\texit@dve{#1}{#3}}{}}\@namedef{end#1}{\texit@lstend}}
-\def\texit@dve#1#2[#3]{\texit@lst{#1}{basicstyle=\ttfamily,#2,#3}}
-\def\RecustomVerbatimEnvironment#1#2#3{} \def\fvset#1{} \def\DefineShortVerb{\@testopt\@gobbleopt@one{}}
-\def\MakeShortVerb{\@ifstar\@gobble\@gobble} \protected\def\Verb{\verb}
+\def\Verbatim{\texit@rawopt\texit@Verbatim} \def\texit@Verbatim[#1]{\texit@lst{Verbatim}{basicstyle=\ttfamily,texit@fv,#1}}
+\newcounter{FancyVerbLine} \def\theFancyVerbLine{\rmfamily\tiny\arabic{FancyVerbLine}} \let\texit@lstcmd\@empty \let\texit@fvkeys\@empty
+\def\texit@fvnumleft{\llap{{\global\c@FancyVerbLine\texit@lstno\theFancyVerbLine}\kern\texit@lstnumsep}}
+\def\endVerbatim{\texit@lstend} \def\BVerbatim{\texit@rawopt\texit@BV}
+\def\texit@BV[#1]{\texit@lst{BVerbatim}{basicstyle=\ttfamily,texit@fv,#1}} \let\endBVerbatim\endVerbatim \def\DefineVerbatimEnvironment#1#2#3{\@namedef{#1}{\texit@rawopt{\texit@dve{#1}{#3}}}\@namedef{end#1}{\texit@lstend}}
+\def\texit@dve#1#2[#3]{\texit@lst{#1}{basicstyle=\ttfamily,texit@fv,#2,#3}}
+\def\RecustomVerbatimEnvironment#1#2#3{} \def\fvset#1{\expandafter\def\expandafter\texit@fvkeys\expandafter{\texit@fvkeys#1,}} \def\DefineShortVerb{\@testopt\@gobbleopt@one{}}
+\def\MakeShortVerb{\@ifstar\@gobble\@gobble} \protected\def\Verb{\texit@rawopt\texit@Verb}
+\def\texit@Verbbox#1{\relax\ifmmode\hbox\else\leavevmode\fi{\verbatim@font\hyphenchar\font\m@ne\frenchspacing\def\texit@vsp{\ }#1}}
 \def\alltt{\trivlist\item\relax\ttfamily\obeylines\let\do\@makeother\do\$\do\&\do\#\do\^\do\_\do\%\do\~\frenchspacing\obeyspaces}
 \let\endalltt\endtrivlist \def\comment{\texit@verbatim{comment}{\@gobble}}
 \let\endcomment\relax \let\texit@pkg@comment\@gobble \def\excludecomment#1{\@namedef{#1}{\texit@verbatim{#1}{\@gobble}}\expandafter\let\csname end#1\endcsname\relax}
 \def\includecomment#1{\@namedef{#1}{}\expandafter\let\csname end#1\endcsname\relax}
 \def\spverbatim{\texit@verbstart\def\texit@vsp{\ }\texit@verbatim{spverbatim}{\texit@vline}}
 \let\endspverbatim\endverbatim
+% ================================================================ colored boxes
+% The usual keys of tcolorbox; the others are ignored.
+\def\texit@pkg@tcolorbox#1{\RequirePackage{xcolor}} \let\tcbuselibrary\@gobble \newbox\texit@tcbbox \newbox\texit@tcbtitle
+\let\texit@tcbkeys\@empty \def\tcbset#1{\expandafter\def\expandafter\texit@tcbkeys\expandafter{\texit@tcbkeys#1,}} \let\tcbsetforeverylayer\tcbset
+\def\tcolorbox{\@testopt\texit@tcb{}} \def\texit@tcb[#1]{\texit@tcbstart{#1}}
+\def\texit@tcbbegin{\par\if@minipage\else\ifdim\prevdepth<\z@\addvspace\texit@tcbbefore\else\ifdim\prevdepth>.3\baselineskip\addvspace\texit@tcbbefore\else\addvspace{\glueexpr\texit@tcbbefore+.3\baselineskip-\prevdepth\relax}\fi\fi\fi\nointerlineskip}
+\def\texit@tcbinner#1{\hsize#1\relax\@parboxrestore\@minipagetrue\everypar{\global\@minipagefalse\everypar{}}}
+\def\endtcolorbox{\par\unskip\egroup\global\@minipagefalse\global\@endpefalse\texit@tcbship\prevdepth.3\baselineskip\addvspace{\glueexpr\texit@tcbafter-\parskip\relax}}
+\def\newtcolorbox{\@ifnextchar[\texit@tcbnewi{\texit@tcbnewi[]}} \let\renewtcolorbox\newtcolorbox
+\def\texit@tcbnewi[#1]#2{\@testopt{\texit@tcbnewii{#2}}{0}} \def\texit@tcbnewii#1[#2]{\@ifnextchar[{\texit@tcbnewiii{#1}{#2}}{\texit@tcbnewiv{#1}{#2}}}
+\def\texit@tcbnewiii#1#2[#3]#4{\@ifundefined{#1}{}{\expandafter\let\csname#1\endcsname\relax\expandafter\let\csname end#1\endcsname\relax}\newenvironment{#1}[#2][#3]{\texit@tcbstart{#4}}{\endtcolorbox}}
+\def\texit@tcbnewiv#1#2#3{\@ifundefined{#1}{}{\expandafter\let\csname#1\endcsname\relax\expandafter\let\csname end#1\endcsname\relax}\newenvironment{#1}[#2]{\texit@tcbstart{#3}}{\endtcolorbox}}
+\def\DeclareTColorBox{\@testopt\texit@tcbdecl{}} \def\texit@tcbdecl[#1]#2#3#4{\DeclareDocumentEnvironment{#2}{#3}{\texit@tcbstart{#4}}{\endtcolorbox}}
+\let\NewTColorBox\DeclareTColorBox \let\RenewTColorBox\DeclareTColorBox \let\ProvideTColorBox\DeclareTColorBox
+\def\tcblower{\par\medskip\hrule\medskip}
 % ================================================================ bibliographies
 \def\texit@pkg@natbib#1{\@for\texit@o:=#1\do{\@ifundefined{texit@nb@\texit@o}{}{\csname texit@nb@\texit@o\endcsname}}\protected\def\citet{\@ifstar{\texit@nbt}{\texit@nbt}}\protected\def\citep{\@ifstar\texit@nbp\texit@nbp}\let\cite\citet\iftexit@nbnum\let\cite\citep\def\texit@nbsep{,}\else\def\endthebibliography{\endlist\vskip-\lastskip}\let\thebibliography\texit@nbbib\let\@lbibitem\texit@nblbibitem\fi\texit@nbinit}
 \def\texit@nbsep{;} \newif\iftexit@nbnum \def\texit@nb@numbers{\texit@nbnumtrue} \def\texit@nb@square{\def\texit@nbo{[}\def\texit@nbc{]}}
