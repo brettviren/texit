@@ -127,6 +127,9 @@
 (defun texit--load-kernel ()
   "Create `texit--kernel' unless it exists."
   (unless texit--kernel
+    (dolist (d '("tex" "fonts"))
+      (unless (file-directory-p (expand-file-name d texit-directory))
+        (user-error "texit was installed without its \"%s\" directory; its recipe needs :files (:defaults \"tex\" \"fonts\")" d)))
     (texit--init-state)
     (unless texit--patterns (texit--load-patterns))
     (texit--reset-lists)
@@ -515,9 +518,11 @@ Every character is there in the same order with only blanks between."
 (defun texit--library-stamp ()
   "A string that changes when texit itself does."
   (format "%s %s" emacs-version
-          (mapcar (lambda (f) (time-convert (file-attribute-modification-time (file-attributes (expand-file-name f texit-directory))) 'integer))
-                  (append '("tex/texit-kernel.tex" "tex/texit-classes.tex" "tex/texit-packages.tex")
-                          (mapcar (lambda (f) (concat "lisp/" f)) (directory-files (expand-file-name "lisp" texit-directory) nil "\\`texit.*\\.el\\'"))))))
+          ;; Package managers may install links: the time of the file counts.
+          (mapcar (lambda (f) (time-convert (file-attribute-modification-time (file-attributes (file-truename f))) 'integer))
+                  (append (mapcar (lambda (f) (expand-file-name f texit-directory))
+                                  '("tex/texit-kernel.tex" "tex/texit-classes.tex" "tex/texit-packages.tex"))
+                          (directory-files texit-lisp-directory t "\\`texit.*\\.el\\'")))))
 
 (defun texit--preamble-file (key)
   (expand-file-name (concat (secure-hash 'sha1 (format "%s\0%s\0%s" (car key) (cdr key) (texit--library-stamp))) ".state") texit-cache-directory))

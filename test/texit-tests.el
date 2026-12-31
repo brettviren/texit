@@ -136,5 +136,32 @@
     ;; Red at the end of the first page is not still there after the second.
     (should (equal (texit-tests-colors doc 1) '("#ff0000" "#000000")))))
 
+;; Package managers put links to, or copies of, the Lisp files into one
+;; directory, with "tex" and "fonts" beside them if the recipe says so.
+(defun texit-tests-installed (data)
+  "Typeset in an Emacs where texit is installed with the directories DATA.
+Return what it prints."
+  (let* ((top (file-name-directory (directory-file-name texit-tests-directory)))
+         (dir (file-name-as-directory (make-temp-file "texit-build" t))))
+    (unwind-protect
+        (progn
+          (dolist (f (directory-files (expand-file-name "lisp" top) t "\\`texit.*\\.elc?\\'"))
+            (if (string-suffix-p ".elc" f) (copy-file f dir t) (make-symbolic-link f dir)))
+          (dolist (d data)
+            (make-directory (expand-file-name d dir))
+            (dolist (f (directory-files (expand-file-name d top) t "\\`[^.]"))
+              (make-symbolic-link f (file-name-as-directory (expand-file-name d dir)))))
+          (with-temp-buffer
+            (call-process (expand-file-name invocation-name invocation-directory) nil t nil "-Q" "--batch" "-L" dir "-l" "texit"
+                          ;; Without TeX trees, so that fonts have to be the bundled ones.
+                          "--eval" "(setq texit--trees nil texit-cache-directory nil)"
+                          "--eval" "(let ((f (texit-typeset-fragment \"$x^2$\"))) (texit--library-stamp) (princ (format \"%S %S %S\" (equal texit-directory texit-lisp-directory) (texit-fragment-errors f) (file-name-directory (texit--font-file \"cmmi10\" \".pfb\")))))")
+            (string-replace dir "DIR/" (buffer-string))))
+      (delete-directory dir t))))
+
+(ert-deftest texit-installed-as-package ()
+  (should (equal (texit-tests-installed '("tex" "fonts")) "t nil \"DIR/fonts/\""))
+  (should (string-match-p "recipe needs :files" (texit-tests-installed nil))))
+
 (provide 'texit-tests)
 ;;; texit-tests.el ends here

@@ -40,7 +40,20 @@ Side-by-side mode with org source and inline latex preview fragments:
 (load "texit-autoloads")
 ```
 
-Run `make` first; it also writes the autoloads. All the modes work in Org and in
+Run `make` first; it also writes the autoloads.
+
+Package managers that build from a recipe have to be told to install the `tex`
+and `fonts` directories along with the Lisp files. With straight:
+
+```elisp
+(use-package texit
+  :straight (:host github :repo "brettviren/texit"
+             :files (:defaults "tex" "fonts")))
+```
+
+`:files` is the same in a recipe for MELPA, Quelpa or Elpaca.
+
+All the modes work in Org and in
 LaTeX buffers, with or without AUCTeX.
 
 | Command | What it does |

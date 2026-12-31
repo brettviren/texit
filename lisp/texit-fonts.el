@@ -19,11 +19,17 @@
 
 (require 'texit-core)
 
+(defconst texit-lisp-directory
+  (file-name-directory (or load-file-name buffer-file-name default-directory))
+  "Directory of texit's Lisp files.")
+
 (defconst texit-directory
-  (file-name-directory
-   (directory-file-name
-    (file-name-directory (or load-file-name buffer-file-name default-directory))))
-  "Top directory of the texit distribution.")
+  (if (file-directory-p (expand-file-name "tex" texit-lisp-directory))
+      texit-lisp-directory
+    (file-name-directory (directory-file-name texit-lisp-directory)))
+  "Directory that has texit's \"tex\" and \"fonts\" directories.
+In an installed package they are beside the Lisp files, in the source tree
+one level up.")
 
 (defcustom texit-texmf-trees nil
   "TeX trees (texmf directories) to search for packages and fonts.
