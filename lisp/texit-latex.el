@@ -517,8 +517,9 @@ Return (NAME . SCALE), (sub . \"family/series/shape\") or nil."
   "Set up math codes, delimiters and symbols of a fresh state."
   (texit--gset (texit$ U-SYMFONTS) texit--default-symfonts)
   (texit--install-symbols texit--math-symbols)
+  ;; \{ and \} are not among them: they are for text as well, see the kernel.
   (pcase-dolist (`(,n ,cl ,f1 ,s1 ,f2 ,s2)
-                 (append texit--math-delimiters '(("|" 0 2 107 3 13) ("{" 4 2 102 3 8) ("}" 5 2 103 3 9)
+                 (append texit--math-delimiters '(("|" 0 2 107 3 13)
                                                   ("ulcorner" 4 6 #x70 6 #x70) ("urcorner" 5 6 #x71 6 #x71)
                                                   ("llcorner" 4 6 #x78 6 #x78) ("lrcorner" 5 6 #x79 6 #x79))))
     (texit--gset (texit--cs-index n) (texit--delimiter-macro (+ (ash cl 24) (ash f1 20) (ash s1 12) (ash f2 8) s2))))
@@ -1309,7 +1310,11 @@ sets the style of its parts in the text property `texit-style'.")
 (texit-defif "ifTeXiT" () t)
 (texit-defif "texit@iffileexists" () (let ((n (texit--arg-string))) (or (gethash n texit--vfiles) (texit--find-file n '("" ".tex")))))
 (texit-defif "texit@ifemptyarg" () (null (cl-remove (texit--tok 10 32) (texit--read-arg))))
-(texit-defif "texit@ifT1" () (or (texit--u U-T1) (texit--real-t1-p) (string-match-p "tt" (or (texit--u U-FAMILY) ""))))
+;; Conditionals have to be primitive, and without a digit in the name: a macro
+;; with one inside is not counted when TeX skips what is not to be done.
+(texit-defif "texit@iftt" () (eql -1 (aref (aref texit--fonts (texit--eq CURFONT)) 10)))
+;; In OT1, LaTeX takes some symbols from other fonts although cmtt has them.
+(texit-defif "texit@ifttTone" () (and (equal (texit--u U-ENC) "T1") (eql -1 (aref (aref texit--fonts (texit--eq CURFONT)) 10))))
 (texit-defif "texit@ifrealTone" () (texit--real-t1-p))
 (texit-defx "texit@today" (_) (setq texit--toks (texit--str-toks (let ((system-time-locale "C")) (format-time-string "%B %-d, %Y")) texit--toks)))
 (texit-defp "texit@settime" (_)

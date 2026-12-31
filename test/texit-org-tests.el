@@ -36,5 +36,15 @@
       (should (string-search "{On \\TeXiT{}}" s))
       (should (string-search "\\TeXiT{}, \\textbf{\\TeXiT{}} and \\TeXiT{} are not texit, TeXiTs, \\texttt{TeXiT} or \\(\\mathrm{TeXiT}\\), but like \\TeX{} and \\LaTeX{}." s)))))
 
+(ert-deftest texit-org-code ()
+  "Inline code with characters that are special to TeX has no errors."
+  (dolist (pre '("" "#+latex_header: \\usepackage[T1]{fontenc}\n"))
+    (with-temp-buffer
+      (insert pre "~(f \"$x^2$\")~ =$x^2$= ~a_b \\c {d} %# & ~ <e> | ^~ and {f} g_h \\ ~ ^ here.\n")
+      (let ((org-inhibit-startup t)) (org-mode))
+      (let ((doc (texit-typeset (substring-no-properties (org-export-as 'texit)))))
+        (should-not (texit-doc-errors doc))
+        (should (= 1 (length (texit-doc-pages doc))))))))
+
 (provide 'texit-org-tests)
 ;;; texit-org-tests.el ends here

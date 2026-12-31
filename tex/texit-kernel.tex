@@ -218,26 +218,25 @@
 \protected\def\#{\char`\# } \protected\def\%{\char`\% } \protected\def\&{\char`\& }
 \protected\def\${\relax\ifmmode\mathdollar\else\textdollar\fi}
 \protected\def\_{\relax\ifmmode\kern.06em\vbox{\hrule\@width.3em}\else\textunderscore\fi} \mathchardef\mathdollar="7024
-\protected\def\{{\relax\ifmmode\lbrace\else\textbraceleft\fi} \protected\def\}{\relax\ifmmode\rbrace\else\textbraceright\fi} 
+\protected\def\{{\ifmmode\lbrace\else\textbraceleft\fi} \protected\def\}{\ifmmode\rbrace\else\textbraceright\fi} 
 \protected\def\textdollar{{\ifdim\fontdimen1\font>\z@\fontshape{n}\selectfont\fi\char`\$}}
-\protected\def\textunderscore{\texit@ifT1\char`\_\else\leavevmode\kern.06em\vbox{\hrule\@width.3em}\fi}
-\protected\def\textbraceleft{\texit@ifT1\char`\{\else\ensuremath{\lbrace}\fi}
-\protected\def\textbraceright{\texit@ifT1\char`\}\else\ensuremath{\rbrace}\fi}
-\protected\def\textbackslash{\texit@ifrealTone\char92 \else\texit@iftt\char92 \else\ensuremath{\backslash}\fi\fi}
-\def\texit@iftt{\expandafter\ifx\csname tt@fam@\f@family\endcsname\relax\iffalse} \def\texit@iftt{\ifnum\hyphenchar\font=\m@ne}
-\protected\def\textless{\texit@ifrealTone\char60 \else\texit@iftt\char60 \else\ensuremath{<}\fi\fi}
-\protected\def\textgreater{\texit@ifrealTone\char62 \else\texit@iftt\char62 \else\ensuremath{>}\fi\fi}
-\protected\def\textbar{\texit@ifrealTone\char124 \else\texit@iftt\char124 \else\ensuremath{|}\fi\fi}
-\protected\def\textquotedbl{\texit@ifrealTone\char34 \else\texit@iftt\char34 \else\char125 \fi\fi}
+\protected\def\textunderscore{\texit@ifrealTone\char95 \else\texit@ifttTone\char95 \else\leavevmode\kern.06em\vbox{\hrule\@width.3em}\fi\fi}
+\protected\def\textbraceleft{\texit@ifrealTone\char123 \else\texit@ifttTone\char123 \else\ensuremath{\lbrace}\fi\fi}
+\protected\def\textbraceright{\texit@ifrealTone\char125 \else\texit@ifttTone\char125 \else\ensuremath{\rbrace}\fi\fi}
+\protected\def\textbackslash{\texit@ifrealTone\char92 \else\texit@ifttTone\char92 \else\ensuremath{\backslash}\fi\fi}
+\protected\def\textless{\texit@ifrealTone\char60 \else\texit@ifttTone\char60 \else\ensuremath{<}\fi\fi}
+\protected\def\textgreater{\texit@ifrealTone\char62 \else\texit@ifttTone\char62 \else\ensuremath{>}\fi\fi}
+\protected\def\textbar{\texit@ifrealTone\char124 \else\texit@ifttTone\char124 \else\ensuremath{|}\fi\fi}
+\protected\def\textquotedbl{\texit@ifrealTone\char34 \else\texit@ifttTone\char34 \else\char125 \fi\fi}
 \protected\def\textquotedblleft{\texit@ifrealTone\char16 \else\char92 \fi}
 \protected\def\textquotedblright{\texit@ifrealTone\char17 \else\char34 \fi}
 \protected\def\textquoteleft{\char96 } \protected\def\textquoteright{\char39 }
 \protected\def\textquotesingle{\texit@iftt\char13 \else\char39 \fi}
 \protected\def\textasciigrave{\texit@iftt\char18 \else\char96 \fi}
-\protected\def\textendash{\texit@ifrealTone\char21 \else\texit@iftt-\else\char123 \fi\fi}
-\protected\def\textemdash{\texit@ifrealTone\char22 \else\texit@iftt--\else\char124 \fi\fi}
-\protected\def\textquestiondown{\texit@ifrealTone\char190 \else\char62 \fi}
-\protected\def\textexclamdown{\texit@ifrealTone\char189 \else\char60 \fi}
+\protected\def\textendash{\texit@ifrealTone\char21 \else\texit@ifttTone-\else\char123 \fi\fi}
+\protected\def\textemdash{\texit@ifrealTone\char22 \else\texit@ifttTone--\else\char124 \fi\fi}
+\protected\def\textquestiondown{\texit@ifrealTone\char190 \else\texit@iftt\char15 \else\char62 \fi\fi}
+\protected\def\textexclamdown{\texit@ifrealTone\char189 \else\texit@iftt\char14 \else\char60 \fi\fi}
 \protected\def\textbullet{\ensuremath{\bullet}} \protected\def\textperiodcentered{\ensuremath{\cdot}}
 \protected\def\textasteriskcentered{\ensuremath{*}} \protected\def\textdagger{\ensuremath{\dagger}}
 \protected\def\textdaggerdbl{\ensuremath{\ddagger}}
@@ -262,8 +261,8 @@
 \protected\def\textonequarter{\ensuremath{\frac14}} \protected\def\textthreequarters{\ensuremath{\frac34}}
 \protected\def\textonesuperior{\textsuperscript{1}} \protected\def\texttwosuperior{\textsuperscript{2}}
 \protected\def\textthreesuperior{\textsuperscript{3}} \protected\def\textordfeminine{\textsuperscript{a}}
-\protected\def\textordmasculine{\textsuperscript{o}} \protected\def\textasciicircum{\texit@ifT1\char94 \else\texit@accent{circumflex}{}\fi}
-\protected\def\textasciitilde{\texit@ifT1\char126 \else\texit@accent{tilde}{}\fi}
+\protected\def\textordmasculine{\textsuperscript{o}} \protected\def\textasciicircum{\texit@ifrealTone\char94 \else\texit@iftt\char94 \else\texit@accent{circumflex}{}\fi\fi}
+\protected\def\textasciitilde{\texit@ifrealTone\char126 \else\texit@iftt\char126 \else\texit@accent{tilde}{}\fi\fi}
 \protected\def\textvisiblespace{\kern.06em\hbox{\vrule\@height.3ex}\vbox{\hrule\@width.3em}\hbox{\vrule\@height.3ex}}
 \protected\def\textcompwordmark{{}} \protected\def\textbardbl{\ensuremath{\Vert}}
 \protected\def\textnumero{N\textsuperscript{o}} \protected\def\textperthousand{\texit@uchar{8240}}
