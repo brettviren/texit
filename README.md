@@ -58,7 +58,7 @@ LaTeX buffers, with or without AUCTeX.
 
 | Command | What it does |
 |---|---|
-| `M-x texit-preview-mode` | Shows formulas typeset in the text. The source appears when point enters one. |
+| `M-x texit-preview-mode` | Shows formulas, tables, source blocks, quotes and notes typeset in the text. The source appears when point enters one. |
 | `M-x texit-live-mode` | Shows the pages in another window. They change as you type and follow point; a click leads to the source. |
 | `M-x texit-edit-mode` | Turns the buffer itself into the typeset document. |
 

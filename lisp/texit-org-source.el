@@ -26,6 +26,7 @@
 (defvar texit-org--footnotes nil "While translating: alist from footnote label to its text.")
 (defvar texit-org--deps nil)
 (defvar texit-org--exports nil)
+(defvar texit-org--all-code nil "Non-nil to translate source blocks also if they are not exported.")
 (defvar texit-org--cites nil "Non-nil if citations are left to natbib.")
 
 (defun texit-org--normalize (s) (downcase (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "\\[[0-9%/]*\\]" "" s)))))
@@ -78,7 +79,7 @@
 
 (defun texit-org--src (block contents info)
   "Transcode source BLOCK if it is to be exported."
-  (if (member (texit-org--exports-of (org-element-property :parameters block)) '("none" "results")) ""
+  (if (and (not texit-org--all-code) (member (texit-org--exports-of (org-element-property :parameters block)) '("none" "results"))) ""
     (texit-org--engraved (texit-org--call 'src-block block contents info) info
                          (lambda () (goto-char (org-element-property :post-affiliated block)) (forward-line) (point)) (org-element-property :end block))))
 
@@ -414,9 +415,9 @@ CODE is that of `texit-org--code-sample', or nil."
            (i (string-search "\0" s)))
       (cons (substring-no-properties s 0 i) (substring-no-properties s (1+ i))))))
 
-(defun texit-org-source-update ()
-  "Return the `texit-map' of the current Org buffer."
-  (let* ((keywords (texit-org--keywords)) (st texit-org--state) (code (and (eq org-latex-src-block-backend 'engraved) (texit-org--code-sample))) (key (list keywords org-latex-src-block-backend code)) (dir default-directory))
+(defun texit-org--ready ()
+  "Bring `texit-org--state' up to date with the export options; return it."
+  (let* ((keywords (texit-org--keywords)) (st texit-org--state) (code (and (eq org-latex-src-block-backend 'engraved) (texit-org--code-sample))) (key (list keywords org-latex-src-block-backend code)))
     (unless (and st (equal key (nth 0 st)))
       (let* ((info (texit-org--info keywords)) (tm (texit-org--template info keywords code)) (hp (make-vector (length (car tm)) nil))
              (end (save-excursion (goto-char (point-min)) (let ((e (point-min))) (while (and (not (eobp)) (looking-at "[ \t]*\\(?:#.*\\)?$")) (when (looking-at "[ \t]*#") (setq e (line-end-position))) (forward-line)) e)))
@@ -428,6 +429,24 @@ CODE is that of `texit-org--code-sample', or nil."
               (when sb (texit-source--align (substring (car tm) b e) (substring src sb) v sb) (texit-source--fill (substring (car tm) b e) (substring src sb) v sb)
                     (dotimes (i (- e b)) (aset hp (+ b i) (aref v i)))))))
         (setq st (list key info (car tm) (cdr tm) (make-texit-block :latex (car tm) :pos hp) (make-hash-table :test #'equal)) texit-org--state st)))
+    st))
+
+(defun texit-org-block-preamble ()
+  "LaTeX preamble that the blocks of the current Org buffer need."
+  (let ((head (nth 2 (texit-org--ready)))) (substring head 0 (string-search "\\begin{document}" head))))
+
+(defun texit-org-block-latex (text)
+  "LaTeX for TEXT, one element of the current Org buffer."
+  (let* ((keywords (texit-org--keywords)) (st (texit-org--ready)) (info (nth 1 st)) (dir default-directory))
+    (texit-org--work-buffer keywords)
+    (cl-destructuring-bind (_ names notes _) (texit-org--cut info)
+      (let ((texit-org--links names) (texit-org--cites (plist-get info :texit-natbib)) (texit-org--footnotes (mapcar (lambda (n) (cons (nth 0 n) (nth 2 n))) notes))
+            (org-latex-prefer-user-labels t) (org-export-use-babel nil) (texit-org--all-code t))
+        (texit-block-latex (texit-org--translate text (copy-sequence info) dir))))))
+
+(defun texit-org-source-update ()
+  "Return the `texit-map' of the current Org buffer."
+  (let ((st (texit-org--ready)) (keywords (texit-org--keywords)) (dir default-directory))
     (cl-destructuring-bind (_ info head tail hb cache) st
       (texit-org--work-buffer keywords)
       (cl-destructuring-bind (blocks names notes minlevel) (texit-org--cut info)

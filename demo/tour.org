@@ -10,7 +10,7 @@ the pages and the pictures are typeset by Lisp. These keys belong to the demo.
 
 | Key | What it does                                   |
 |-----+------------------------------------------------|
-| F6  | formulas typeset in the text (on now)          |
+| F6  | formulas, tables and more typeset (on now)     |
 | F7  | the pages beside the text, as you type         |
 | F8  | type into the typeset document itself          |
 | F9  | write a PDF and open it                        |

@@ -789,7 +789,10 @@
 % Fragments are set in a box, from which `texit-fragment' takes them.
 \newbox\texit@fragbox
 \def\texitfragh{\global\setbox\texit@fragbox\hbox\bgroup\begingroup}
-\def\texitfragv#1{\global\setbox\texit@fragbox\vbox\bgroup\begingroup\hsize#1\relax\linewidth\hsize\columnwidth\hsize\@parboxrestore\@noskipsecfalse\prevdepth-1000pt\ignorespaces}
+\def\texitfragv#1{\global\setbox\texit@fragbox\vbox\bgroup\begingroup\hsize#1\relax\linewidth\hsize\columnwidth\hsize\@parboxrestore\@noskipsecfalse\def\@xfloat##1[##2]{\texit@herefloat{##1}[H]}\prevdepth-1000pt\ignorespaces}
+% For a preview: an environment that may be defined elsewhere, or not at all.
+\def\texit@fallbackenv#1#2{\@ifundefined{#1}{\newenvironment{#1}{\begin{quote}\textbf{#2.}\enspace\ignorespaces}{\end{quote}}}{}}
+\def\texit@fragcounter#1#2{\@ifundefined{c@#1}{}{\setcounter{#1}{#2}}}
 \def\texitfragend{\ifvmode\else\ifinner\unskip\else\par\fi\fi\endgroup\egroup}
 \def\texit@settopts{} \def\enddocument{\par\@enddocumenthook\global\@texit@indocfalse\clearpage\texit@finish}
 \def\texit@finish{\@@end}

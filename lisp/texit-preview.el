@@ -6,9 +6,9 @@
 
 ;;; Commentary:
 
-;; `texit-preview-mode' shows the formulas, and other LaTeX such as TikZ
-;; pictures, of an Org or LaTeX buffer as they look when typeset.  With point
-;; on one its source appears, with the result next to it that follows what you
+;; `texit-preview-mode' shows the formulas, tables, program text, quotes, and
+;; other LaTeX such as TikZ pictures, of an Org or LaTeX buffer as they look
+;; when typeset.  With point on one its source appears, with the result next to it that follows what you
 ;; type; it is replaced again when point leaves.
 ;;
 ;; Only what is visible in a window is typeset, so that the size of the
@@ -20,24 +20,37 @@
 (require 'color)
 
 (declare-function org-element-context "org-element")
+(declare-function org-element-at-point "org-element")
 (declare-function org-element-type "org-element-ast")
 (declare-function org-element-property "org-element-ast")
+(declare-function org-remove-indentation "org-macs")
 (declare-function texit-org-preamble "texit-org")
+(declare-function texit-org-block-preamble "texit-org-source")
+(declare-function texit-org-block-latex "texit-org-source")
 (defvar TeX-master)
 
 (defgroup texit nil "Typesetting LaTeX in Emacs." :group 'tex :group 'org)
 
 (defcustom texit-preview-environments
-  '("tikzpicture" "tikzcd" "picture" "tabular" "tabular*" "tabularx" "forest" "circuitikz")
+  '("tikzpicture" "tikzcd" "picture" "tabular" "tabular*" "tabularx" "forest" "circuitikz"
+    "table" "table*" "longtable" "quote" "quotation" "verse" "note" "notes" "verbatim" "verbatim*" "Verbatim" "lstlisting" "minted")
   "Environments of LaTeX buffers to show typeset, besides those for math."
   :type '(repeat string))
+
+(defcustom texit-preview-org-elements
+  '(table src-block example-block quote-block verse-block special-block)
+  "Elements of Org buffers to show typeset, besides LaTeX.
+A special block is one like #+begin_note.  If LaTeX has no environment of
+that name, it is shown as a quote that begins with the name."
+  :type '(set (const table) (const src-block) (const example-block) (const fixed-width)
+              (const quote-block) (const verse-block) (const center-block) (const special-block)))
 
 (defcustom texit-preview-while-editing t
   "Whether the result is shown next to a fragment that is being edited."
   :type 'boolean)
 
 (defcustom texit-preview-center t
-  "Whether displayed formulas are centered in the window."
+  "Whether displayed formulas, pictures and tables are centered in the window."
   :type 'boolean)
 
 (defcustom texit-preview-delay 0.05
@@ -62,7 +75,8 @@
 (defconst texit-preview--verbatim-environments '("verbatim" "Verbatim" "lstlisting" "minted" "comment" "alltt" "filecontents"))
 
 (defun texit-preview--tex-scan ()
-  "All fragments of the current LaTeX buffer as a list of (BEG END)."
+  "All fragments of the current LaTeX buffer as a list of (BEG END TYPE).
+TYPE is the name of the environment, or nil."
   (save-excursion
     (save-restriction
       (widen)
@@ -78,9 +92,10 @@
               (when (search-forward (if (equal (match-string 1) "[") "\\]" "\\)") (texit-preview--limit) t) (push (list b (point)) r)))
              ((match-beginning 2)
               (let ((e (match-string-no-properties 2)))
-                (cond ((member (string-remove-suffix "*" e) texit-preview--verbatim-environments) (search-forward (format "\\end{%s}" e) nil t))
+                (cond ((member (string-remove-suffix "*" e) texit-preview--verbatim-environments)
+                       (when (and (search-forward (format "\\end{%s}" e) nil t) (member e envs)) (push (list b (point) e) r)))
                       ((member e envs)
-                       (let ((end (texit-preview--end-of-env e))) (when end (goto-char end) (push (list b end) r)))))))
+                       (let ((end (texit-preview--end-of-env e))) (when end (goto-char end) (push (if (member (string-remove-suffix "*" e) texit-preview--math-environments) (list b end) (list b end e)) r)))))))
              ((match-beginning 3) (skip-chars-forward (concat "^\n" (regexp-quote (match-string 3)))) (unless (eolp) (forward-char)))
              ((member c '("$" "$$"))
               (let ((lim (texit-preview--limit)) (ok nil))
@@ -99,23 +114,49 @@
       (while (and (> d 0) (re-search-forward re nil t)) (setq d (if (equal (match-string 1) "begin") (1+ d) (1- d))))
       (and (= d 0) (point)))))
 
+(defun texit-preview--org-element (d)
+  "Outermost element at D, or around it, that is shown as a whole, or nil."
+  (let (r)
+    (while d
+      (when (and (memq (org-element-type d) texit-preview-org-elements)
+                 (not (eq (org-element-property :type d) 'table.el))
+                 ;; Org would write "nil" for a block with nothing in it.
+                 (or (memq (org-element-type d) '(src-block example-block fixed-width)) (org-element-property :contents-begin d)))
+        (setq r d))
+      (setq d (org-element-property :parent d)))
+    r))
+
+(defun texit-preview--org-fragment (d)
+  "The fragment (BEG END TYPE) that is the element or object D of Org."
+  (let* ((type (org-element-type d)) (latex (memq type '(latex-fragment latex-environment)))
+         (e (save-excursion (goto-char (org-element-property :end d)) (skip-chars-backward " \r\t\n") (point)))
+         (b (save-excursion
+              (goto-char (or (and latex (org-element-property :post-affiliated d)) (org-element-property :begin d)))
+              ;; A caption is part of what is shown; this is not.
+              (let ((case-fold-search t)) (while (and (not latex) (looking-at "[ \t]*#\\+results\\(?:\\[.*\\]\\)?:")) (forward-line)))
+              (skip-chars-forward " \t") (point))))
+    (when (> e b) (if latex (list b e) (list b e type)))))
+
 (defun texit-preview--org-scan (beg end)
-  "Fragments of the current Org buffer that begin between BEG and END."
+  "Fragments of the current Org buffer that begin between BEG and END.
+One that begins before BEG and ends after it is among them."
   (save-excursion
     (goto-char beg)
     (let (r)
-      (while (and (< (point) end) (re-search-forward "\\$\\|\\\\[[(]\\|^[ \t]*\\\\begin{[A-Za-z0-9*]+}" end t))
-        (let* ((d (save-excursion (goto-char (match-beginning 0)) (skip-chars-forward " \t") (org-element-context))))
-          (when (memq (org-element-type d) '(latex-fragment latex-environment))
-            (let ((e (save-excursion (goto-char (org-element-property :end d)) (skip-chars-backward " \r\t\n") (point)))
-                  (b (save-excursion (goto-char (or (org-element-property :post-affiliated d) (org-element-property :begin d))) (skip-chars-forward " \t") (point))))
-              (when (and (> e b) (not (equal b (caar r)))) (push (list b e) r))
-              (goto-char (max (point) e))))))
+      (cl-flet ((add (d) (let ((f (texit-preview--org-fragment d)))
+                           (when f (unless (equal (car f) (caar r)) (push f r)) (goto-char (max (point) (cadr f)))))))
+        (let ((d (and texit-preview-org-elements (texit-preview--org-element (org-element-at-point))))) (when d (add d)))
+        (while (and (< (point) end) (re-search-forward "\\$\\|\\\\[[(]\\|^[ \t]*\\(?:\\\\begin{[A-Za-z0-9*]+}\\||\\|: \\|#\\+[a-z]+[_a-z]*\\)" end t))
+          (let* ((d (save-excursion (goto-char (match-beginning 0)) (skip-chars-forward " \t") (org-element-context))) (o (texit-preview--org-element d)))
+            (cond (o (add o))
+                  ((memq (org-element-type d) '(latex-fragment latex-environment)) (add d))))))
       (nreverse r))))
 
 (defvar-local texit-preview--scan-cache nil)
 (defun texit-preview-fragments (beg end)
-  "List of (BEG END) of the fragments between BEG and END."
+  "List of (BEG END TYPE) of the fragments between BEG and END.
+TYPE is the type of an Org element or the name of an environment of LaTeX, or
+nil for math."
   (if (derived-mode-p 'org-mode) (texit-preview--org-scan (save-excursion (goto-char beg) (backward-paragraph 1) (point)) end)
     (let ((k (list (buffer-chars-modified-tick) texit-preview-environments)))
       (unless (equal k (car texit-preview--scan-cache)) (setq texit-preview--scan-cache (cons k (texit-preview--tex-scan))))
@@ -142,6 +183,43 @@
                   (setq n (+ n (max m 0))))))))
         (setq texit-preview--number-cache (cons k r))))
     (cdr (assq pos (cdr texit-preview--number-cache)))))
+
+(defvar-local texit-preview--caption-cache nil)
+(defun texit-preview--captions ()
+  "List of (POSITION . COUNTER) of what has a caption in the current buffer."
+  (let ((k (buffer-chars-modified-tick)))
+    (unless (eql k (car texit-preview--caption-cache))
+      (let ((case-fold-search nil) r)
+        (save-excursion
+          (save-restriction
+            (widen) (goto-char (point-min))
+            (if (derived-mode-p 'org-mode)
+                (let ((case-fold-search t) (code (pcase (bound-and-true-p org-latex-src-block-backend) ('listings "lstlisting") ((or 'engraved 'minted) "listing") (_ "figure"))))
+                  (while (re-search-forward "^[ \t]*#\\+caption\\(?:\\[.*\\]\\)?:" nil t)
+                    (let ((b (save-excursion (goto-char (match-beginning 0)) (skip-chars-forward " \t") (point))))
+                      (forward-line)
+                      (while (and (not (eobp)) (looking-at "[ \t]*#\\+\\(?:caption\\|name\\|header\\|plot\\|results\\|attr_[a-z]+\\)\\(?:\\[.*\\]\\)?:")) (forward-line))
+                      (push (cons b (cond ((looking-at "[ \t]*|") "table") ((looking-at "[ \t]*#\\+begin_src") code) (t "figure"))) r))))
+              (while (re-search-forward "^[^%\n]*?\\\\begin{\\(?:\\(table\\*?\\)}\\|lstlisting}\\[[^]]*caption *=\\)" nil t)
+                (let* ((e (match-string-no-properties 1)) (b (save-excursion (goto-char (match-beginning 0)) (search-forward "\\begin{") (match-beginning 0))) (end (and e (texit-preview--end-of-env e))))
+                  (cond ((null e) (push (cons b "lstlisting") r))
+                        ((and end (search-forward "\\caption" end t)) (push (cons b "table") r) (goto-char end))))))))
+        (setq texit-preview--caption-cache (cons k (nreverse r)))))
+    (cdr texit-preview--caption-cache)))
+
+(defun texit-preview--numbers (beg end type)
+  "What numbers the fragment of TYPE from BEG to END begins with.
+This is the number of an equation, or nil, and for one that has a TYPE an
+alist from counters to numbers."
+  (if (null type) (texit-preview--number beg)
+    (let ((caps (texit-preview--captions)) r)
+      (dolist (c '("table" "listing" "lstlisting" "figure"))
+        (when (cl-some (lambda (x) (and (equal (cdr x) c) (<= beg (car x)) (< (car x) end))) caps)
+          (push (cons c (1+ (cl-count-if (lambda (x) (and (equal (cdr x) c) (< (car x) beg))) caps))) r)))
+      (texit-preview--number beg)
+      (let ((n (cl-loop for x in (cdr texit-preview--number-cache) when (and (<= beg (car x)) (< (car x) end)) minimize (cdr x))))
+        (when n (push (cons "equation" n) r)))
+      r)))
 
 ;;;; Preambles
 
@@ -178,13 +256,35 @@
   "How much larger than usual the text of the current buffer is."
   (expt (if (boundp 'text-scale-mode-step) text-scale-mode-step 1.2) (if (bound-and-true-p text-scale-mode) (or (bound-and-true-p text-scale-mode-amount) 0) 0)))
 
-(defun texit-preview-image (text &optional number)
+(defun texit-preview--left-p (type)
+  "Non-nil if a fragment of TYPE begins at the left margin."
+  (if (stringp type) (member (string-remove-suffix "*" type) '("quote" "quotation" "verse" "note" "notes" "verbatim" "Verbatim" "lstlisting" "minted"))
+    (not (memq type '(nil table)))))
+
+(defun texit-preview--org-typeset (text number pre)
+  "Typeset the Org element TEXT with preamble PRE; NUMBER is an alist."
+  (let ((case-fold-search t) (i 0) envs)
+    (while (string-match "^[ \t]*#\\+begin_\\([a-z]+\\)" text i)
+      (setq i (match-end 0))
+      (let ((e (match-string 1 text)))
+        (unless (member (downcase e) '("src" "example" "quote" "verse" "center" "export" "comment")) (cl-pushnew e envs :test #'equal))))
+    (texit-typeset-fragment (string-trim-right (texit-org-block-latex (concat (org-remove-indentation text) "\n"))) :preamble pre :dir default-directory :display t :counters number :environments envs)))
+
+(defun texit-preview-image (text &optional number type)
   "Return (IMAGE FRAGMENT) for the LaTeX TEXT in the current buffer.
-NUMBER is the number of its equation."
-  (let* ((pre (texit-buffer-preamble)) (fg (texit--color-name 'default :foreground)) (scale (texit--text-scale))
-         (key (list text number default-directory (sxhash-equal pre) fg scale (texit-pixels-per-point))))
+NUMBER and TYPE are what `texit-preview--numbers' and
+`texit-preview-fragments' give for it.  In Org buffers, TEXT is that of an Org
+element if there is a TYPE."
+  (let* ((org (and type (symbolp type)))
+         (pre (if org (progn (require 'texit-org-source) (texit-org-block-preamble)) (texit-buffer-preamble))) (fg (texit--color-name 'default :foreground)) (scale (texit--text-scale))
+         (key (list text number type default-directory (sxhash-equal pre) fg scale (texit-pixels-per-point))))
     (or (gethash key texit-preview--images)
-        (let ((f (texit-typeset-fragment text :preamble pre :dir default-directory :equation number)))
+        (let ((f (cond (org (texit-preview--org-typeset text number pre))
+                       (type (texit-typeset-fragment text :preamble pre :dir default-directory :counters number))
+                       (t (texit-typeset-fragment text :preamble pre :dir default-directory :equation number)))))
+          ;; Show the indentation too.
+          (when (and (texit-preview--left-p type) (> (texit-fragment-x f) 0))
+            (cl-incf (texit-fragment-width f) (texit-fragment-x f)) (setf (texit-fragment-x f) 0))
           (when (> (hash-table-count texit-preview--images) 3000) (clrhash texit-preview--images))
           (puthash key (list (texit-fragment-image f :fg fg :scale scale) f) texit-preview--images)))))
 
@@ -197,16 +297,16 @@ NUMBER is the number of its equation."
   "Errors of FRAG that are not just unknown references."
   (cl-remove-if (lambda (e) (string-prefix-p "Reference" (car e))) (texit-fragment-errors frag)))
 
-(defun texit-preview--string (img frag)
-  "IMG of FRAG as a string, centered if it is displayed."
+(defun texit-preview--string (img frag type)
+  "IMG of FRAG, which has TYPE, as a string, centered if it is displayed."
   (let ((s (propertize "x" 'display img)))
-    (if (or (texit-fragment-depth frag) (not texit-preview-center)) s
+    (if (or (texit-fragment-depth frag) (not texit-preview-center) (texit-preview--left-p type)) s
       (concat (propertize " " 'display `(space :align-to (- center (0.5 . ,img)))) s))))
 
 (defun texit-preview--show (ov)
   "Make overlay OV look as it should, depending on where point is."
-  (let* ((text (buffer-substring-no-properties (overlay-start ov) (overlay-end ov))) (num (texit-preview--number (overlay-start ov)))
-         (r (texit-preview-image text num)) (img (car r)) (frag (cadr r)) (err (texit-preview--errors frag))
+  (let* ((text (buffer-substring-no-properties (overlay-start ov) (overlay-end ov))) (type (overlay-get ov 'texit-type)) (num (texit-preview--numbers (overlay-start ov) (overlay-end ov) type))
+         (r (texit-preview-image text num type)) (img (car r)) (frag (cadr r)) (err (texit-preview--errors frag))
          (msg (and err (concat "texit: " (caar err)))) (disp (null (texit-fragment-depth frag))))
     (overlay-put ov 'texit-text text) (overlay-put ov 'texit-number num)
     (overlay-put ov 'help-echo msg)
@@ -216,17 +316,18 @@ NUMBER is the number of its equation."
       (overlay-put ov 'face (if err '(texit-preview-error texit-preview-source) 'texit-preview-source))
       (overlay-put ov 'after-string
                    (when texit-preview-while-editing
-                     (concat (if disp "\n" " ") (texit-preview--string img frag) (if err (propertize (concat " " msg) 'face 'error) "")))))
-     ((or err (memq ov texit-preview--hidden))
+                     (concat (if disp "\n" " ") (texit-preview--string img frag type) (if err (propertize (concat " " msg) 'face 'error) "")))))
+     ;; An empty block would leave nothing to see.
+     ((or err (memq ov texit-preview--hidden) (and type (<= (texit-fragment-width frag) 65536) (<= (texit-fragment-height frag) 65536)))
       (overlay-put ov 'display nil) (overlay-put ov 'before-string nil) (overlay-put ov 'after-string nil)
       (overlay-put ov 'face (and err 'texit-preview-error)))
      (t (overlay-put ov 'face nil) (overlay-put ov 'after-string nil)
-        (overlay-put ov 'before-string (and disp texit-preview-center (propertize " " 'display `(space :align-to (- center (0.5 . ,img))))))
+        (overlay-put ov 'before-string (and disp texit-preview-center (not (texit-preview--left-p type)) (propertize " " 'display `(space :align-to (- center (0.5 . ,img))))))
         (overlay-put ov 'display img)))))
 
 (defun texit-preview--current-p (ov)
   (and (overlay-buffer ov) (equal (overlay-get ov 'texit-text) (buffer-substring-no-properties (overlay-start ov) (overlay-end ov)))
-       (equal (overlay-get ov 'texit-number) (texit-preview--number (overlay-start ov)))))
+       (equal (overlay-get ov 'texit-number) (texit-preview--numbers (overlay-start ov) (overlay-end ov) (overlay-get ov 'texit-type)))))
 
 (defun texit-preview--at (pos)
   "Preview overlay with its source at POS."
@@ -246,6 +347,7 @@ NUMBER is the number of its equation."
           ;; The one that point is in keeps its state when it grows.
           (when (and texit-preview--open (or (null (overlay-buffer texit-preview--open)) (and (<= b (overlay-end texit-preview--open)) (>= e (overlay-start texit-preview--open)))) (<= b pt e)) (setq texit-preview--open ov))
           (when (and (null texit-preview--open) (<= b pt) (< pt e) (eq (current-buffer) (window-buffer))) (setq texit-preview--open ov)))
+        (unless (equal (overlay-get ov 'texit-type) (nth 2 f)) (overlay-put ov 'texit-type (nth 2 f)) (setq new t))
         (when (or new (not (texit-preview--current-p ov))) (texit-preview--show ov))))
     (dolist (o old) (when (and (overlay-buffer o) (<= beg (overlay-start o))) (when (eq o texit-preview--open) (setq texit-preview--open nil)) (setq texit-preview--hidden (delq o texit-preview--hidden)) (delete-overlay o)))))
 
@@ -318,8 +420,9 @@ With prefix ARG turn previews off altogether."
 ;;;###autoload
 (define-minor-mode texit-preview-mode
   "Show the LaTeX fragments of the buffer as they look when typeset.
-In Org buffers these are the LaTeX fragments and environments, in LaTeX
-buffers math and the environments in `texit-preview-environments'."
+In Org buffers these are the LaTeX fragments and environments and the elements
+in `texit-preview-org-elements', in LaTeX buffers math and the environments in
+`texit-preview-environments'."
   :lighter " TeXit" :group 'texit
   (if texit-preview-mode
       (progn

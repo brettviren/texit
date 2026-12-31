@@ -523,7 +523,7 @@
 \expandafter\let\csname multicols*\endcsname\multicols \expandafter\let\csname endmulticols*\endcsname\endmulticols \def\columnbreak{\vfill\penalty-\@M}
 % ================================================================ floats and captions
 \let\texit@fnormalsize\relax \def\texit@pkg@float#1{} \def\@float#1{\@ifnextchar[{\@xfloat{#1}}{\edef\reserved@a{\noexpand\@xfloat{#1}[\csname fps@#1\endcsname]}\reserved@a}}
-\let\texit@xfloat\@xfloat \let\texit@endfloat\end@float \def\@xfloat#1[#2]{\edef\@tempa{#2}\def\@tempb{H}\ifx\@tempa\@tempb\def\end@float{\par\color@endgroup\egroup\par\addvspace\intextsep\noindent\box\@tempboxa\par\addvspace\intextsep\@endpetrue}\par\else\def\end@float{\texit@endfloat}\fi\texit@xfloat{#1}[#2]\texit@floathook{#1}}
+\let\texit@xfloat\@xfloat \let\texit@endfloat\end@float \def\@xfloat#1[#2]{\edef\@tempa{#2}\def\@tempb{H}\ifx\@tempa\@tempb\def\end@float{\par\color@endgroup\egroup\par\addvspace\intextsep\noindent\box\@tempboxa\par\addvspace\intextsep\@endpetrue}\par\else\def\end@float{\texit@endfloat}\fi\texit@xfloat{#1}[#2]\texit@floathook{#1}} \let\texit@herefloat\@xfloat
 \def\endfigure{\end@float} \def\endtable{\end@float} \def\texit@floathook#1{\@ifundefined{texit@fstyle@#1}{}{\csname texit@fs@\csname texit@fstyle@#1\endcsname\endcsname}}
 \expandafter\def\csname endfigure*\endcsname{\end@float} \expandafter\def\csname endtable*\endcsname{\end@float}
 \def\floatstyle#1{\def\texit@fst{#1}} \def\texit@fst{plain} \def\restylefloat{\@ifstar\texit@rsf\texit@rsf}

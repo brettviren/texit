@@ -75,15 +75,19 @@ body of a document that starts with it.  The same goes for a TEXT without
   "Non-nil if the LaTeX fragment TEXT is to stand on lines of its own."
   (string-match-p "\\`\\s-*\\(?:\\\\\\[\\|\\$\\$\\|\\\\begin{\\(?:equation\\|align\\|gather\\|multline\\|flalign\\|alignat\\|displaymath\\|eqnarray\\|math\\(?:pic\\)?\\)?\\)" text))
 
-(cl-defun texit-typeset-fragment (text &key preamble dir width display equation)
+(cl-defun texit-typeset-fragment (text &key preamble dir width display equation counters environments)
   "Typeset the LaTeX fragment TEXT and return a `texit-fragment'.
 PREAMBLE defaults to `texit-default-preamble', DIR to `default-directory'.
 A fragment is set as part of a line unless DISPLAY is non-nil or it is a
 displayed formula or environment; then it is set to WIDTH (a TeX dimension,
-by default \\textwidth).  EQUATION is the number that the first equation gets."
+by default \\textwidth).  EQUATION is the number that the first equation gets,
+COUNTERS an alist of such numbers for other counters.  Those of ENVIRONMENTS
+that are not defined are typeset as a quote that begins with the name."
   (let* ((s (texit--fragment-session (or preamble texit-default-preamble) (file-name-as-directory (expand-file-name (or dir default-directory)))))
          (display (or display (texit-display-math-p text) (string-match-p "\\`\\s-*\\\\begin{" text) (string-match-p "\n[ \t]*\n" text)))
          (pre (concat (if equation (format "\\setcounter{equation}{%d}" (1- equation)) "")
+                      (mapconcat (lambda (c) (format "\\csname texit@fragcounter\\endcsname{%s}{%d}" (car c) (1- (cdr c)))) counters "")
+                      (mapconcat (lambda (e) (format "\\csname texit@fallbackenv\\endcsname{%s}{%s}" e (capitalize e))) environments "")
                       (if display (format "\\texitfragv{%s}" (or width "\\textwidth")) "\\texitfragh ")))
          (src (concat pre text "\n\\texitfragend")) box errors)
     (setf (texit-session-text s) src (texit-session-src s) (vconcat src) (texit-session-base-pos s) 0 (texit-session-done s) nil (texit-session-rest s) nil)
