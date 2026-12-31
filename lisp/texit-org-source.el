@@ -37,8 +37,16 @@
 
 (defun texit-org--headline (h contents info)
   "Transcode headline H with a label by which links find it."
-  (let ((s (texit-org--call 'headline h contents info)))
+  (let ((s (texit-org--call 'headline h contents info)) (at (org-element-property :texit-at h)))
+    (when (and at (string-match "\\`\\\\[a-z]+\\*?{\\(\\)}" s))
+      (setq s (replace-match "\\texithere{}" t t s 1))
+      (put-text-property 0 (string-search "\n" s) 'texit-at at s))
     (replace-regexp-in-string "\n+\\'" (lambda (m) (concat (format "\n\\label{%s}" (texit-org--heading-label (org-element-property :raw-value h))) m)) s t t)))
+
+(defun texit-org--item (item contents info)
+  "Transcode ITEM; one without text gets a place for the cursor."
+  (let ((at (org-element-property :texit-at item)))
+    (texit-org--call 'item item (if (and at (string-blank-p (or contents ""))) (propertize "\\texithere{}" 'texit-at at) contents) info)))
 
 (defun texit-org--resolve (name)
   (let ((l (or (gethash (texit-org--normalize (string-remove-prefix "*" name)) texit-org--links) (gethash name texit-org--links)))) (push (cons name l) texit-org--deps) l))
@@ -90,7 +98,7 @@
 
 (org-export-define-derived-backend 'texit-live 'latex
   :filters-alist '((:filter-plain-text . texit-org--logo))
-  :translate-alist '((headline . texit-org--headline) (link . texit-org--link) (footnote-reference . texit-org--footnote) (src-block . texit-org--src)
+  :translate-alist '((headline . texit-org--headline) (item . texit-org--item) (link . texit-org--link) (footnote-reference . texit-org--footnote) (src-block . texit-org--src)
                      (inline-src-block . texit-org--inline-src) (keyword . texit-org--keyword) (footnote-definition . ignore)))
 
 ;;;; Positions
@@ -113,6 +121,14 @@
                   (lambda (h) (let ((p (save-excursion (goto-char (org-element-property :begin h)) (let ((r (org-element-property :raw-value h))) (if (search-forward r (line-end-position) t) (- (point) (length r)) nil)))))
                                 (when p (dolist (c (org-element-property :title h)) (if (stringp c) (progn (texit-org--mark c (1- p)) (setq p (+ p (length c)))) (walk c) (setq p (or (org-element-property :end c) p))))))))))
     (walk tree) (titles tree)
+    ;; Where the text of headlines and items begins: the last character before it.
+    (org-element-map tree '(headline item)
+      (lambda (o)
+        (save-excursion
+          (goto-char (org-element-property :begin o))
+          (when (looking-at (if (org-element-type-p o 'headline) "\\*+[ \t]+"
+                              "[ \t]*\\(?:[-+*]\\|[0-9A-Za-z]+[.)]\\)\\(?:[ \t]+\\[@[0-9A-Za-z]+\\]\\)?\\(?:[ \t]+\\[[ X-]\\]\\)?[ \t]*"))
+            (org-element-put-property o :texit-at (- (match-end 0) 2))))))
     (org-element-map tree '(table paragraph src-block example-block latex-environment special-block fixed-width)
       (lambda (o)
         (let ((caps (org-element-property :caption o)) (case-fold-search t))
@@ -146,6 +162,10 @@
             ;; Shortened: find what is left.
             (let ((f (string-search (substring-no-properties out i e) src (min p ns)))) (when f (while (< i e) (aset v i f) (setq i (1+ i) f (1+ f)))))))
         (setq i e)))
+    (setq i 0)
+    (while (< i n)
+      (let ((e (next-single-property-change i 'texit-at out n)) (p (get-text-property i 'texit-at out)))
+        (if (and p (< p ns)) (while (< i e) (aset v i p) (setq i (1+ i))) (setq i e))))
     v))
 
 ;;;; Translating blocks
@@ -240,8 +260,7 @@ NAMES a hash from names to labels, NOTES a list of (LABEL BEG TEXT)."
               (if (or (string-match-p "\\`COMMENT\\>" title) (cl-intersection tags exclude :test #'equal) (and (null (plist-get info :with-archived-trees)) (member "ARCHIVE" tags))
                       (and org-footnote-section (equal title org-footnote-section)))
                   (let ((sub (progn (forward-line) (point))))
-                    (unless (re-search-forward (format "^\\*\\{1,%d\\} " level) nil t) (goto-char (point-max)))
-                    (beginning-of-line) (when (<= (point) beg) (goto-char (point-max)))
+                    (if (re-search-forward (format "^\\*\\{1,%d\\} " level) nil t) (beginning-of-line) (goto-char (point-max)))
                     (save-excursion (let ((e (point))) (goto-char sub) (while (re-search-forward "^\\[fn:\\([-_[:word:]]+\\)\\]" e t) (texit-org--note)  (push (pop texit-org--note-tmp) notes)))))
                 (setq minlevel (min minlevel level))
                 (forward-line)
@@ -252,7 +271,8 @@ NAMES a hash from names to labels, NOTES a list of (LABEL BEG TEXT)."
                     (save-excursion (let ((e (point)))
                                       (goto-char s) (when (re-search-forward "^[ \t]*:CUSTOM_ID:[ \t]*\\(\\S-+\\)" e t) (puthash (concat "#" (match-string-no-properties 1)) (match-string-no-properties 1) names))
                                       (goto-char s) (when (re-search-forward "^[ \t]*:ID:[ \t]*\\(\\S-+\\)" e t) (puthash (texit-org--normalize (match-string-no-properties 1)) (texit-org--heading-label title) names))))))
-                (skip-chars-forward " \t\n") (beginning-of-line)
+                ;; Not back to the heading if that is the last line and has no newline.
+                (let ((p (point))) (skip-chars-forward " \t\n") (beginning-of-line) (when (< (point) p) (goto-char p)))
                 (let ((ti (if (and org-todo-regexp (string-match (concat "\\`\\(?:" org-todo-regexp "\\)[ \t]+") title)) (substring title (match-end 0)) title)))
                   (setq ti (replace-regexp-in-string "\\`\\[#.\\][ \t]*" "" ti))
                   (puthash (texit-org--normalize ti) (texit-org--heading-label ti) names))

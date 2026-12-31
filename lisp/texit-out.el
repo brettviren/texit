@@ -17,6 +17,7 @@
 ;;   [image STATE x y w h FILE PAGE]
 ;;   [shade STATE TYPE COORDS STOPS ox oy EXTEND BBOX]
 ;;   [link URI x y w h]  [dest NAME y]
+;;   [here STATE x y NODE]          not drawn; NODE has a font and a source
 ;; A graphics state is an immutable vector:
 ;;   0 matrix or nil  1 fill  2 stroke  3 line width(pt) 4 cap 5 join 6 miter
 ;;   7 dash  8 fill opacity  9 stroke opacity  10 clip list
@@ -366,6 +367,7 @@
     ('endlink (texit--end-link x (- y (aref box 2)) (+ (aref box 2) (aref box 3)) nil))
     ('tocpage (push (vector 'dest (nth 4 (aref n 2)) x (max 0 (- (if (= (aref box 0) 1) y (- y (aref box 2))) (* 20 65536)))) texit--ops))
     ('dest (push (vector 'dest (aref n 2) x (if (= (aref box 0) 1) y (- y (aref box 2)))) texit--ops))
+    ('here (push (vector 'here texit--gs x y (aref n 2)) texit--ops))
     ('special nil)
     (_ (when texit--whatsit-function (funcall texit--whatsit-function n x y)))))
 

@@ -109,6 +109,9 @@
   (texit-edit-tests-with "../demo/paper.org"
     (texit-edit-tests-go "for the result.") (texit-edit-tests-do 'texit-edit-newline)
     (should (texit-edit--blank-line-p (point)))
+    (should (string-search "for the result.\n\n\n" (buffer-string)))
+    ;; An empty line makes it a paragraph of its own.
+    (texit-edit-tests-do 'texit-edit-newline)
     (texit-edit-tests-type "Another one.") (texit-edit-tests-check)
     (should (string-search "for the result.\n\nAnother one.\n\n" (buffer-string)))
     (texit-edit-tests-go "keeps its energy.") (texit-edit-tests-do 'texit-edit-newline) (texit-edit-tests-type "Item")
@@ -134,6 +137,65 @@
         (let ((a (texit-edit-tests-shown)) (p (point)))
           (texit-edit-mode -1) (setq texit--session nil) (texit-edit-mode 1) (texit-edit--do-pages) (goto-char p)
           (should (equal a (texit-edit-tests-shown))))))))
+
+(defun texit-edit-tests-caret ()
+  "What is shown before the cursor in its row, and whether the cursor is right after it."
+  (cl-destructuring-bind (e i x . _) texit-edit--caret
+    (let* ((cs (texit-row-chars (aref (texit-entry-rows e) i))) (l (car (last cs))))
+      (list (concat (cl-loop for c in cs collect (char-after (+ (texit-edit--beg e) (aref c 0)))))
+            (and l (< (abs (- x (+ (aref l 1) (aref l 3)))) 0.01))))))
+
+(ert-deftest texit-edit-type-at-end ()
+  "A headline or item typed at the end of the buffer shows with every key."
+  (dolist (before '("Text.\n" "Text.\n\n" "#+options: num:nil\n\nText.\n\n"))
+    (dolist (typed '(("* Hi" "*" " " "H" "Hi") ("- it" "-" " " "i" "it") ("1. it" nil nil " " "i" "it") ("* TODO x" "*" " " "T" "TO" "TOD" "TODO" nil "TODOx")))
+      (with-temp-buffer
+        (insert before) (let ((org-inhibit-startup t)) (org-mode)) (switch-to-buffer (current-buffer))
+        (let ((texit-edit-popup 'line))
+          (texit-edit-mode 1)
+          (goto-char (point-max)) (run-hooks 'post-command-hook)
+          (cl-loop for c across (car typed) for want in (cdr typed) do
+                   (texit-edit-tests-type (string c)) (texit-edit-tests-check)
+                   ;; A lone star is still text, after what is before it.
+                   (when (and want (not (equal want "*")))
+                     (let ((got (texit-edit-tests-caret)))
+                       (should (equal (cons (car typed) (list want t)) (cons (car typed) got))))))
+          (texit-edit-mode -1))))))
+
+(ert-deftest texit-edit-type-tag ()
+  (with-temp-buffer
+    (insert "* A x") (let ((org-inhibit-startup t)) (org-mode)) (switch-to-buffer (current-buffer))
+    (let ((texit-edit-popup 'line))
+      (texit-edit-mode 1) (goto-char (point-max)) (run-hooks 'post-command-hook)
+      (texit-edit-tests-type " :t")
+      (should (equal (texit-edit-tests-caret) '("Ax:t" t)))
+      (texit-edit-tests-type ":")
+      (should (equal (texit-edit-tests-caret) '("Axt" t)))
+      (texit-edit-mode -1))))
+
+(ert-deftest texit-edit-newline-and-back ()
+  "ENTER adds one newline, and from the empty line the line above is one up."
+  (dolist (doc '((org-mode "First one.\n\n* Heading|") (org-mode "* Heading\nFirst one.\n\nSecond one.|") (org-mode "* Heading\nText.|\n\nLast one.\n") (org-mode "#+options: num:nil\n\nText.\n\n** Heading|\n\nMore.\n")
+                 (latex-mode "\\documentclass{article}\n\\begin{document}\nFirst one.\n\nSecond one.|\n\n\\end{document}\n")))
+    (with-temp-buffer
+      (insert (nth 1 doc)) (let ((org-inhibit-startup t)) (funcall (nth 0 doc))) (switch-to-buffer (current-buffer))
+      (goto-char (point-min)) (search-forward "|") (delete-char -1)
+      (let ((texit-edit-popup 'line) (p (point)) (text (buffer-string)) (last-command nil))
+        (texit-edit-mode 1) (run-hooks 'post-command-hook)
+        (dotimes (n 2)
+          (goto-char p) (setq this-command 'goto-char) (run-hooks 'post-command-hook) (setq last-command 'goto-char)
+          (texit-edit-tests-do 'texit-edit-newline (1+ n))
+          (should (= (point) (+ p n 1))) (should (= (buffer-size) (+ (length text) n 1)))
+          (should (texit-edit--blank-line-p (point)))
+          (dolist (c '(texit-edit-beginning-of-line texit-edit-end-of-line)) (texit-edit-tests-do c) (should (= (point) (+ p n 1))))
+          (texit-edit-tests-do 'delete-backward-char (1+ n))
+          (should (= (point) p)) (should (equal (buffer-string) text))
+          (texit-edit-tests-do 'texit-edit-newline (1+ n))
+          (texit-edit-tests-do 'texit-edit-previous-line)
+          (should (= (line-number-at-pos) (line-number-at-pos p)))
+          (should (looking-at-p "Heading\\|Text\\|Second"))
+          (delete-region p (+ p n 1)) (setq this-command 'undo) (run-hooks 'post-command-hook))
+        (texit-edit-mode -1)))))
 
 (provide 'texit-edit-tests)
 ;;; texit-edit-tests.el ends here

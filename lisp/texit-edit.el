@@ -150,21 +150,24 @@ DROP is space to leave out at the start.  Return (ITEMS TRAILING NOTES)."
           (dolist (it items)
             (let* ((b (nth 0 it)) (sp (max 0 (nth 1 it))) (rule (= (aref b 0) 2)) (h (+ sp (max 0 (aref b 2)) (max 0 (aref b 3))))
                    (w (if rule (if (= (aref b 1) (texit$ RUNNING)) 0 (aref b 1)) (+ (max 0 (aref b 4)) (aref b 1))))
-                   (y0 0) (colors texit--color-stack) ops chars (min nil))
+                   (y0 0) (colors texit--color-stack) ops chars here (min nil))
               (cl-flet ((draw ()
                           (setq texit--color-stack colors
                                 ops (texit--box-ops (vector 1 (max w 1) h 0 0 (append (nth 2 it) (list (texit--glue-node (vector sp 0 0 0 0)) b)) 0.0 0 0 nil) 0 (+ y0 h))
                                 texit--color-stack texit--colors-after
-                                chars nil min nil)
+                                chars nil here nil min nil)
                           (dolist (o ops)
-                            (when (eq (aref o 0) 'char)
-                              (let* ((n (aref o 4)) (s (ash n -20)) (p (and (> s 0) (if org (texit-map-to-buffer map s) (+ s (texit-map-offset map))))) (code (logand n 255)))
+                            (when (memq (aref o 0) '(char here))
+                              (let* ((n (aref o 4)) (at (eq (aref o 0) 'here)) (s (ash n -20)) (p (and (> s 0) (if org (texit-map-to-buffer map s) (+ s (texit-map-offset map))))) (code (logand n 255)))
                                 (when p
                                   (let ((r (- p beg)))
                                     (when (and (<= beg p) (< p end) (or (null min) (< r min))) (setq min r))
-                                    (push (vector r (aref o 2) (aref o 3) (texit--char-width n) (aref (texit--char-font n) 1)
-                                                  (length (cdr (assq code texit--ligatures))))
+                                    (when at (push r here))
+                                    (push (vector r (aref o 2) (aref o 3) (if at 0 (texit--char-width n)) (aref (texit--char-font n) 1)
+                                                  (if at 1 (length (cdr (assq code texit--ligatures)))))
                                           chars))))))
+                          ;; Text will go there, not to the number or bullet before it.
+                          (when here (setq chars (cl-delete-if (lambda (c) (and (memql (aref c 0) here) (> (aref c 3) 0))) chars)))
                           (setq chars (nreverse chars) width (max width w))))
                 (draw)
                 (if (not (and cur (or (null min) (<= min last)))) (progn (finish) (setq cur (list (or min 0) w h ops chars)))
@@ -773,14 +776,16 @@ It is what is from BEG to END; SIZE is that of its frame."
 
 (defun texit-edit--move-line (dir)
   "Move point to the typeset line below (DIR 1) or above (-1)."
-  (let* ((c (or texit-edit--caret (progn (texit-edit--paint) texit-edit--caret))) (ob texit-edit--object) (from (point)))
-    (unless (and (memq last-command '(texit-edit-next-line texit-edit-previous-line)) texit-edit--goal) (setq texit-edit--goal (nth 2 c)))
+  (let* ((c (or texit-edit--caret (progn (texit-edit--paint) texit-edit--caret))) (ob texit-edit--object) (from (point))
+         ;; The cursor in an empty line is below the row that it is noted for.
+         (blank (texit-edit--blank-line-p from)))
+    (unless (and (memq last-command '(texit-edit-next-line texit-edit-previous-line)) texit-edit--goal) (setq texit-edit--goal (if blank (texit-edit--px texit-edit--margin) (nth 2 c))))
     (cond
      ;; Inside the source of something: by its lines.
      ((and (texit-edit--multiline-object-p) (texit-edit--source-line dir ob)))
      ((null c) (let ((line-move-visual nil)) (forward-line dir)))
      (t
-      (let* ((e (nth 0 c)) (i (nth 1 c)) (y (/ (+ (nth 3 c) (* 3 (nth 4 c))) 4)) (found nil) (rest (if (> dir 0) (cdr (memq e texit-edit--entries)) (cdr (memq e (reverse texit-edit--entries))))))
+      (let* ((e (nth 0 c)) (i (nth 1 c)) (y (if (and blank (< dir 0)) 1.0e6 (/ (+ (nth 3 c) (* 3 (nth 4 c))) 4))) (found nil) (rest (if (> dir 0) (cdr (memq e texit-edit--entries)) (cdr (memq e (reverse texit-edit--entries))))))
         (while (and e (not found))
           (setq found (texit-edit--line-in (aref (texit-entry-rows e) i) y dir))
           (if found (let ((p (texit-edit--hit e i texit-edit--goal found)))
@@ -823,7 +828,7 @@ It is what is from BEG to END; SIZE is that of its frame."
   "Position of the left or RIGHT end of the typeset line that point is in."
   (let ((c texit-edit--caret))
     (cond ((texit-edit--multiline-object-p) (if right (line-end-position) (line-beginning-position)))
-          ((null c) (if right (line-end-position) (line-beginning-position)))
+          ((or (null c) (texit-edit--blank-line-p (point))) (if right (line-end-position) (line-beginning-position)))
           (t (let ((y (/ (+ (nth 3 c) (* 3 (nth 4 c))) 4))) (texit-edit--hit (nth 0 c) (nth 1 c) (if right 1.0e5 -1.0e5) y))))))
 (defun texit-edit-beginning-of-line () "Move to the beginning of the typeset line." (interactive "^") (goto-char (texit-edit--line-edge nil)))
 (defun texit-edit-end-of-line () "Move to the end of the typeset line." (interactive "^") (goto-char (texit-edit--line-edge t)))
@@ -833,14 +838,15 @@ It is what is from BEG to END; SIZE is that of its frame."
   (let ((e (texit-edit--line-edge t))) (kill-region (point) (if (> e (point)) e (min (point-max) (1+ (point)))))))
 
 (defun texit-edit-newline ()
-  "Begin a new paragraph or list item; inside source, a new line."
+  "Begin a new line, or a new item in a list.
+As always in Org and LaTeX, a new paragraph takes an empty line."
   (interactive "*")
   (cond ((or texit-edit--object (save-excursion (goto-char (line-beginning-position)) (looking-at-p "[ \t]*$"))) (newline))
         ((and (derived-mode-p 'org-mode) (org-at-item-p)) (org-insert-item))
         ((and (not (derived-mode-p 'org-mode)) (save-excursion (re-search-backward "\\\\\\(begin\\|end\\) *{\\(itemize\\|enumerate\\)}" nil t) (equal (match-string 1) "begin"))
               (save-excursion (re-search-backward "\\\\item\\|\\\\begin" nil t)))
          (insert "\n\\item "))
-        (t (delete-horizontal-space) (insert "\n\n") (when (looking-at "\n[^\n]") (insert "\n") (backward-char)))))
+        (t (newline))))
 
 (defun texit-edit--event-position (event)
   "Buffer position of what EVENT, a mouse event position, is on."

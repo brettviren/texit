@@ -295,7 +295,8 @@ It is not next if something was inserted just before it."
                (7 (dolist (i '(1 2 3)) (let ((x (and (< i (length n)) (aref n i)))) (when (consp x) (texit--shift-tree x d)))))
                (3 (texit--shift-tree (aref n 3) d))
                (5 (when (consp (aref n 1)) (texit--shift-tree (aref n 1) d)))
-               (8 (let ((b (pcase (aref n 1) ('float (aref n 4)) ('mpar (aref n 2))))) (when (vectorp b) (texit--shift-tree (aref b 5) d)))))))
+               (8 (when (and (eq (aref n 1) 'here) (> (aref n 2) 1048575)) (aset n 2 (+ (aref n 2) dd)))
+                  (let ((b (pcase (aref n 1) ('float (aref n 4)) ('mpar (aref n 2))))) (when (vectorp b) (texit--shift-tree (aref b 5) d)))))))
       (setq l (cdr l)))))
 
 (defun texit--chunk-settle (c)
@@ -319,10 +320,13 @@ It is not next if something was inserted just before it."
 
 (defun texit--skip-commands (text cur f)
   "Non-nil if there is nothing but markup in TEXT between CUR and F."
-  (let ((case-fold-search nil)) 
-    (while (and (< cur f) (progn (setq cur (string-match "[[:alnum:]\\]" text cur)) (and cur (< cur f))))
-      (setq cur (if (and (eq (aref text cur) ?\\) (eq cur (string-match "\\\\\\(?:[a-zA-Z@]+\\|.\\)" text cur))) (match-end 0) (1+ f))))
-    (or (null cur) (<= cur f))))
+  (let ((case-fold-search nil) (ok t))
+    (while (and ok (< cur f))
+      (let ((m (string-match "[[:alnum:]\\]" text cur)))
+        (cond ((or (null m) (>= m f)) (setq cur f))
+              ((eq m (string-match "\\\\\\(?:[a-zA-Z@]+\\|.\\)" text m)) (setq cur (match-end 0)))
+              (t (setq ok nil)))))
+    (and ok (<= cur f))))
 
 (defconst texit--verbatim-regexp "\\\\begin{\\(?:[vV]erbatim\\*?\\|lstlisting\\|minted\\)}\\(?:\\[[^]]*]\\)?" "Start of text that is typeset as it is.")
 
@@ -357,7 +361,7 @@ the macro.  Chunk C must be settled."
           (let* ((s (ash (car (car (aref cells i))) -20)) (j (1+ i)))
             (while (and (< j n) (= s (ash (car (car (aref cells j))) -20))) (setq j (1+ j)))
             ;; Characters from the text itself are where they say.
-            (when (and (< s len) (or (> (- j i) 1) (memq (aref text s) '(?\\ ?}))))
+            (when (and (< s len) (or (> (- j i) 1) (memq (aref text s) '(?\\ ?} ?*))))
               (funcall (if (eq s (string-match texit--verbatim-regexp text s)) #'texit--refine-verbatim #'texit--refine-run) cells i j text s
                                  (let ((a 0) (b (length starts))) ; the next start after S
                                    (while (< a b) (let ((m (/ (+ a b) 2))) (if (<= (aref starts m) s) (setq a (1+ m)) (setq b m))))
@@ -401,8 +405,11 @@ Every character is there in the same order with only blanks between."
           (let* ((code (logand (car (car (aref cells k))) 255)))
             (setq w (concat w (or (cdr (assq code texit--ligatures)) (string code))) k (1+ k)) (push (length w) lens)))
         (while (and lens (not done))
-          (let* ((ln (car lens)) (f (string-search (substring w 0 ln) text cur)))
-            (if (and f (<= (+ f ln) e) (or (> ln 3) (texit--skip-commands text cur f)))
+          (let* ((ln (car lens)) (part (substring w 0 ln)) (f (string-search part text cur)) (n 0))
+            ;; A short one may first be found in the name of a command.
+            (while (and f (<= ln 3) (< n 8) (<= (+ f ln) e) (not (texit--skip-commands text cur f)))
+              (setq n (1+ n) f (and (< n 8) (string-search part text (1+ f)))))
+            (if (and f (<= (+ f ln) e))
                 (let ((q (length (cdr lens))) (at (cons 0 (reverse lens))))
                   (dotimes (m (1+ q))
                     (let ((cell (car (aref cells (+ i m))))) (setcar cell (+ (logand (car cell) 1048575) (ash (+ f (nth m at)) 20)))))
@@ -419,8 +426,10 @@ Every character is there in the same order with only blanks between."
               ;; Perhaps a symbol.
               (while (and (not found) (setq p (string-match "\\\\\\([a-zA-Z]+\\|.\\)" text p)) (< p e))
                 (if (member (match-string 1 text) texit--no-symbol) (setq p (match-end 0)) (setq found p)))
-              (when (and found (texit--skip-commands text cur found))
-                (setcar cell (+ (logand (car cell) 1048575) (ash found 20))) (setq cur (match-end 0)))
+              (cond ((and found (texit--skip-commands text cur found))
+                     (setcar cell (+ (logand (car cell) 1048575) (ash found 20))) (setq cur (match-end 0)))
+                    ;; The bullet of an item is not its first character.
+                    ((and (< (1+ i) j) (string-match-p "[[:alnum:]]" (substring text s (1+ s)))) (setcar cell (logand (car cell) 1048575))))
               (setq i (1+ i)))))))))
 
 (defun texit--common-suffix (a b min)

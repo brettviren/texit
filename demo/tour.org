@@ -59,3 +59,11 @@ TikZ is read from your TeX distribution, if there is one.
 - [[file:paper.org]], a short paper with footnotes, tables and references
 - [[file:article.tex]], the same keys in a LaTeX buffer
 - [[file:../test/large.org]], 58 pages, to see that it stays quick
+
+
+
+
+
+* 
+* 
+

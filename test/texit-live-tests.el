@@ -119,5 +119,15 @@
       (should (equal (texit-map-to-buffer m (1+ i)) 6))
       (should (string-search "section{A \\TeXiT{} heading}" s)))))
 
+(ert-deftest texit-org-source-no-newline ()
+  "The last line does not need a newline."
+  (dolist (c '(("Text.\n* " . "section{") ("* A\nb\n* C" . "section{C}") ("* C\nSCHEDULED: <2026-12-31 Thu>" . "section{C}") ("Text.\n* COMMENT no\nhidden" . "Text")))
+    (with-temp-buffer
+      (insert (car c))
+      (let ((org-inhibit-startup t)) (org-mode))
+      (let ((s (texit-map-text (texit-org-source-update))))
+        (should (string-search (cdr c) s))
+        (should-not (string-search "hidden" s))))))
+
 (provide 'texit-live-tests)
 ;;; texit-live-tests.el ends here

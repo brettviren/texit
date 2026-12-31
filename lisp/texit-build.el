@@ -1123,6 +1123,10 @@ Return the first token that is not a plain character or space, with
 (declare-function texit--math-char-code "texit-math")
 
 (texit-defp "char" (_) (texit--do-char (texit--scan-int)))
+;; Draws nothing, but the typeset views find the place: it stands where Org has
+;; a headline or an item without text yet.
+(texit-defp "texithere" (tok)
+  (texit--hcmd tok (texit--tail-append (texit--whatsit 'here (+ (* texit--src-beg 1048576) (ash (texit--eq CURFONT) 8))))))
 (texit-defp " " (tok)
   (if (= texit--mode (texit$ MMODE))
       (texit--tail-append (texit--space-glue (aref texit--fonts (texit--eq CURFONT)) 1000))
