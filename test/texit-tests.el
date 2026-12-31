@@ -24,6 +24,23 @@
   (should (equal (texit-tests-text "\\ifnum 3<4 yes\\else no\\fi") "yes"))
   (should (equal (texit-tests-text "\\newcounter{k}\\setcounter{k}{4}\\stepcounter{k}\\Roman{k}\\alph{k}") "Ve")))
 
+(ert-deftest texit-logo ()
+  "\\TeXiT starts like \\TeX, and its I is as low as the E."
+  (let ((ys (lambda (s) (let ((f (texit-typeset-fragment s)))
+                          (should-not (texit-fragment-errors f))
+                          (texit--with-session (texit-fragment-session f)
+                            (cl-loop for o in (texit--box-ops (texit-fragment-box f)) when (eq (aref o 0) 'char) collect (list (logand 255 (aref o 4)) (aref o 2) (aref o 3))))))))
+    (let ((a (funcall ys "\\TeX")) (b (funcall ys "\\TeXiT")))
+      (should (equal (concat (mapcar #'car b)) "TEXIT"))
+      (should (equal a (take 3 b)))
+      (should (equal (mapcar (lambda (c) (= (nth 2 c) (nth 2 (car b)))) b) '(t nil t nil t)))
+      (should (= (nth 2 (nth 1 b)) (nth 2 (nth 3 b)))))))
+
+(ert-deftest texit-logos-in-bookmarks ()
+  (let ((doc (texit-typeset "\\documentclass{article}\\begin{document}\\section{On \\TeX, \\LaTeX{} and \\TeXiT{} \\textbf{here}}x\\end{document}")))
+    (texit--with-session (texit-doc-session doc)
+      (should (equal (texit--plain-text (nth 2 (car (texit-doc-toc doc)))) "1 On TeX, LaTeX and TeXiT here")))))
+
 (ert-deftest texit-errors-do-not-stop ()
   (dolist (s '("$\\frac{1" "\\undefinedthing x" "}}}" "\\begin{foo}a" "$x" "\\left(" "a & b" "\\def\\a{\\a\\a}\\a" "\\begin{tabular}{*" "x^2"))
     (let* ((texit-max-steps 100000) (f (texit-typeset-fragment s)))

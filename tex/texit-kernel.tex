@@ -202,8 +202,10 @@
 \def\frenchspacing{\sfcode`\.\@m\sfcode`\?\@m\sfcode`\!\@m\sfcode`\:\@m\sfcode`\;\@m\sfcode`\,\@m}
 \def\nonfrenchspacing{\sfcode`\.3000\sfcode`\?3000\sfcode`\!3000\sfcode`\:2000\sfcode`\;1500\sfcode`\,1250 }
 \nonfrenchspacing \sfcode`\)=0 \sfcode`\'=0 \sfcode`\]=0
-\def\@{\spacefactor\@m} \def\TeX{T\kern-.1667em\lower.5ex\hbox{E}\kern-.125emX\@}
+\def\@{\spacefactor\@m} \protected\def\TeX{T\kern-.1667em\lower.5ex\hbox{E}\kern-.125emX\@}
 \protected\def\LaTeX{L\kern-.36em{\setbox\z@\hbox{T}\vbox to\ht\z@{\hbox{\texit@scriptfont A}\vss}}\kern-.15em\TeX}
+% As in the last two letters of \LaTeX, but X and I need less of a kern than T and E.
+\protected\def\TeXiT{T\kern-.1667em\lower.5ex\hbox{E}\kern-.125emX\kern-.1em\lower.5ex\hbox{I}\kern-.125emT\@}
 \protected\def\LaTeXe{\mbox{\LaTeX\kern.15em2$_{\textstyle\varepsilon}$}}
 \def\texit@scriptfont{\fontsize\texit@sfsize\texit@sfsize\selectfont}
 \let\sf@size\texit@sfsize \def\check@mathfonts{}

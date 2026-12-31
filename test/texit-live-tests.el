@@ -109,5 +109,15 @@
       (should-not (equal img (with-current-buffer texit-live--view (aref (aref texit-view--pages 0) 2)))))
     (texit-live-mode -1) (should-not texit-live--view)))
 
+(ert-deftest texit-org-source-logo ()
+  "The logo in the views comes from the word in the buffer."
+  (with-temp-buffer
+    (insert "Some TeXiT here.\n* A TeXiT heading\n")
+    (let ((org-inhibit-startup t)) (org-mode))
+    (let* ((m (texit-org-source-update)) (s (texit-map-text m)) (i (string-search "\\TeXiT{}" s)))
+      (should i)
+      (should (equal (texit-map-to-buffer m (1+ i)) 6))
+      (should (string-search "section{A \\TeXiT{} heading}" s)))))
+
 (provide 'texit-live-tests)
 ;;; texit-live-tests.el ends here

@@ -89,6 +89,7 @@
     (texit-org--call 'keyword k contents info)))
 
 (org-export-define-derived-backend 'texit-live 'latex
+  :filters-alist '((:filter-plain-text . texit-org--logo))
   :translate-alist '((headline . texit-org--headline) (link . texit-org--link) (footnote-reference . texit-org--footnote) (src-block . texit-org--src)
                      (inline-src-block . texit-org--inline-src) (keyword . texit-org--keyword) (footnote-definition . ignore)))
 

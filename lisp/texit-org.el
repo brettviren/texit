@@ -22,7 +22,14 @@
 
 ;;;; PDF, SVG and PNG
 
+(defun texit-org--logo (text _backend _info)
+  "Turn TeXiT in TEXT into \\TeXiT{}, as Org does with TeX and LaTeX.
+A filter, because Org does not ask derived back-ends about text in headlines."
+  (let ((case-fold-search nil))
+    (replace-regexp-in-string "\\<TeXiT\\>" "\\\\\\&{}" text t)))
+
 (org-export-define-derived-backend 'texit 'latex
+  :filters-alist '((:filter-plain-text . texit-org--logo))
   :menu-entry
   '(?x "Export with texit"
        ((?p "As PDF file" texit-org-export-to-pdf)

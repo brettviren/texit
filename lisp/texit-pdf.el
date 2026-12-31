@@ -400,7 +400,7 @@ Formats other than PNG need one of the usual conversion programs."
             (funcall obj root (format "<</Type/Outlines/First %d 0 R/Last %d 0 R/Count %d>>" (nth 3 (caar top)) (nth 3 (car (car (last top)))) (length top)))))))))
 
 (defun texit--plain-text (toks)
-  "TOKS as text without commands."
+  "TOKS as text without commands, except for the names of logos."
   (let ((nl (texit--cs* "numberline")) (d nil) r)
     (dolist (x toks)
       (let ((cat (and (< x (texit$ CS)) (ash x -21))))
@@ -410,7 +410,7 @@ Formats other than PNG need one of the usual conversion programs."
               ((eql cat 3))
               (t (push x r)))))
     (let ((s (texit--toks-string (nreverse r))))
-      (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "\\\\[a-zA-Z@]+ ?\\|\\\\." "" s))))))
+      (string-trim (replace-regexp-in-string "[ \t\n]+" " " (replace-regexp-in-string "\\\\\\([a-zA-Z@]+\\) ?\\|\\\\." (lambda (m) (or (car (member (match-string 1 m) '("TeX" "LaTeX" "TeXiT"))) "")) s t t))))))
 
 (provide 'texit-pdf)
 ;;; texit-pdf.el ends here

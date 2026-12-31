@@ -86,6 +86,11 @@ is on; see `texit-gc-cons-threshold`.
 and HTML with MathML. `texit-org-pdf-mode` makes Org's own LaTeX export use texit
 for the PDF.
 
+Org writes the words TeX and LaTeX as their logos. texit has one of its own,
+`\TeXiT`, and does the same to the word TeXiT, both in its exports and in the
+typeset views. LaTeX does not know `\TeXiT`, so Org's own LaTeX export leaves the
+word alone, also with `texit-org-pdf-mode`.
+
 ## From Lisp and the command line
 
 * `M-x texit-export-file` writes the PDF, SVG or PNG of a LaTeX file.

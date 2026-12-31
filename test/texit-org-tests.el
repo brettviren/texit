@@ -27,5 +27,14 @@
             (kill-buffer)))
       (delete-directory dir t))))
 
+(ert-deftest texit-org-logo ()
+  "The word TeXiT becomes the macro where TeX and LaTeX do."
+  (with-temp-buffer
+    (insert "* On TeXiT\nTeXiT, *TeXiT* and \\TeXiT{} are not texit, TeXiTs, ~TeXiT~ or $\\mathrm{TeXiT}$, but like TeX and LaTeX.\n")
+    (let ((org-inhibit-startup t)) (org-mode))
+    (let ((s (org-export-as 'texit nil nil t)))
+      (should (string-search "{On \\TeXiT{}}" s))
+      (should (string-search "\\TeXiT{}, \\textbf{\\TeXiT{}} and \\TeXiT{} are not texit, TeXiTs, \\texttt{TeXiT} or \\(\\mathrm{TeXiT}\\), but like \\TeX{} and \\LaTeX{}." s)))))
+
 (provide 'texit-org-tests)
 ;;; texit-org-tests.el ends here
